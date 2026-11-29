@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>FantaAsta</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: tre step in sequenza (Lega → Strategia → Asta). L'asta è uno split view: consiglio a sinistra, situazione a destra; su telefono si impila. */
+:root{
+  --bg:#F2F4F1; --surface:#FFFFFF; --surface-2:#E8ECE7; --ink:#15201A; --muted:#5A6860; --line:#D3DAD3;
+  --accent:#1D3FBF; --accent-ink:#FFFFFF; --accent-soft:#E3E8FA;
+  --ok:#17804A; --ok-bg:#DFF2E6; --warn:#9A6200; --warn-bg:#FBEFD6; --bad:#B8362F; --bad-bg:#F9E1DE;
+  --rP:#B86E00; --rD:#1E7F48; --rC:#2459B8; --rA:#B9352C; --chip-ink:#FFFFFF;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1411; --surface:#161F1A; --surface-2:#1E2923; --ink:#E6EDE8; --muted:#97A69D; --line:#2B3731;
+    --accent:#8AA2FF; --accent-ink:#0E1411; --accent-soft:#1F2847;
+    --ok:#52C487; --ok-bg:#143322; --warn:#E5AE48; --warn-bg:#36290F; --bad:#F07C72; --bad-bg:#3A1A17;
+    --rP:#C67C0A; --rD:#26904F; --rC:#3468C9; --rA:#C9443A; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1411; --surface:#161F1A; --surface-2:#1E2923; --ink:#E6EDE8; --muted:#97A69D; --line:#2B3731;
+  --accent:#8AA2FF; --accent-ink:#0E1411; --accent-soft:#1F2847;
+  --ok:#52C487; --ok-bg:#143322; --warn:#E5AE48; --warn-bg:#36290F; --bad:#F07C72; --bad-bg:#3A1A17;
+  --rP:#C67C0A; --rD:#26904F; --rC:#3468C9; --rA:#C9443A; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;margin:0;text-wrap:balance}
+h2{font-size:1.45rem}
+h3{font-size:1.1rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+
+/* Header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px;flex-wrap:wrap}
+.brand{font-family:var(--f-display);font-size:1.6rem;font-weight:700;line-height:1}
+.brand b{color:var(--accent);font-weight:700}
+.brand small{margin-left:6px;font-family:var(--f-body);font-size:.75rem;font-weight:600;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.steps{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:999px}
+.steps button{border:0;background:transparent;color:var(--muted);font:600 .9rem var(--f-body);padding:7px 14px;border-radius:999px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.steps button span{font-family:var(--f-display);font-size:1rem}
+.steps button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+main{padding-block:18px 48px;display:block}
+section{display:flex;flex-direction:column;gap:16px}
+.intro{display:flex;flex-direction:column;gap:4px;max-width:65ch}
+.intro h1{font-size:2rem}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+label,.lab{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+input,select{font:500 1rem var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{font-size:.85rem;color:var(--muted)}
+
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 .92rem var(--f-body);padding:8px 12px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.seg.small button{padding:5px 9px;font-size:.82rem}
+
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:600 .95rem var(--f-body);padding:10px 16px;border-radius:8px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.quiet{background:transparent;border-color:var(--line);color:var(--muted)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.navrow{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+
+.rosa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rosa .field input{text-align:center}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:8px}
+
+.chip{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;color:var(--chip-ink);font:700 .8rem var(--f-display);flex:none}
+.chip.P{background:var(--rP)}.chip.D{background:var(--rD)}.chip.C{background:var(--rC)}.chip.A{background:var(--rA)}
+
+/* Search */
+.searchwrap{position:relative}
+.searchwrap input{font-size:1.15rem;padding:12px 14px}
+.optlist{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);z-index:4;max-height:340px;overflow:auto;display:flex;flex-direction:column}
+.opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;background:transparent;color:var(--ink);font:500 1rem var(--f-body);text-align:left;cursor:pointer;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:0}
+.opt .nm{flex:1;min-width:0}
+.opt .tm{color:var(--muted);font-size:.85rem}
+.opt .pr{color:var(--muted);font-size:.85rem;white-space:nowrap}
+.opt.active,.opt:hover{background:var(--accent-soft)}
+.opt.sold{opacity:.6}
+.addnew{display:flex;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.addnew button{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 9px;cursor:pointer;font:700 .85rem var(--f-display);color:var(--ink)}
+
+/* Targets */
+.tlist{display:flex;flex-direction:column;gap:10px}
+.trow{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.trow-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.trow-h .nm{font-weight:600;flex:1;min-width:120px}
+.xbtn{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:2px 6px;border-radius:6px}
+.xbtn:hover{background:var(--surface-2)}
+.sugg{font-size:.88rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sugg b{color:var(--ink);font-weight:600}
+.pill{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:3px 10px;font:500 .85rem var(--f-body);cursor:pointer}
+.pill:hover{border-color:var(--accent)}
+
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.n,th.n{text-align:right}
+tr:last-child td{border-bottom:0}
+.warnline{color:var(--bad);font-weight:600}
+
+/* Live */
+.live{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+.live-main,.live-side{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (max-width:820px){.live{grid-template-columns:minmax(0,1fr)}}
+.callrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+.card .ph{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.card .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.card .who h2{font-size:2.1rem;line-height:1.05;display:flex;align-items:center;gap:10px}
+.card .who h2 .chip{width:28px;height:28px;font-size:1rem}
+.verdict{font:700 1.35rem var(--f-display);letter-spacing:.05em;text-transform:uppercase;padding:6px 14px;border-radius:8px;white-space:nowrap}
+.v-punta{background:var(--ok-bg);color:var(--ok)}
+.v-valuta{background:var(--warn-bg);color:var(--warn)}
+.v-lascia{background:var(--bad-bg);color:var(--bad)}
+.v-pieno{background:var(--surface-2);color:var(--muted)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.num{background:var(--bg);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.num .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.num .val{font:700 2rem/1 var(--f-display)}
+.num .val small{font-size:.95rem;color:var(--muted);margin-left:2px}
+.num.main .val{color:var(--accent)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.92rem}
+.stats b{font-weight:600}
+.reasons{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.place{font-weight:600}
+.buy{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.buyrow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.buyrow .field{width:120px}
+.err{color:var(--bad);font-size:.9rem;font-weight:600}
+.sold-banner{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.empty{display:flex;flex-direction:column;gap:6px;color:var(--muted)}
+
+.credits{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.credits .big{font:700 2.6rem/1 var(--f-display)}
+.reparto{display:flex;flex-direction:column;gap:4px}
+.reparto-h{display:flex;align-items:center;gap:8px;font-weight:600}
+.reparto-h .cnt{margin-left:auto;color:var(--muted);font-size:.85rem}
+.slot{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;padding:3px 0 3px 30px;border-bottom:1px dashed var(--line)}
+.slot.vuoto{color:var(--muted)}
+.slot span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trendrow{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;font-size:.9rem}
+.bar{height:6px;background:var(--surface-2);border-radius:3px;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.logrow{display:flex;align-items:center;gap:8px;font-size:.9rem;padding:6px 0;border-bottom:1px solid var(--line)}
+.logrow:last-child{border-bottom:0}
+.logrow .nm{flex:1;min-width:0}
+.linkbtn{border:0;background:transparent;color:var(--accent);font:600 .85rem var(--f-body);cursor:pointer;padding:2px 4px}
+.note{font-size:.82rem;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
+@media (max-width:480px){
+  .steps button{padding:7px 10px}
+  .steps button .lbl{display:none}
+  .nums .num .val{font-size:1.6rem}
+  .card .who h2{font-size:1.75rem}
+}
+@media (prefers-reduced-motion:no-preference){.verdict{transition:background .2s}}
+</style>
+
+<header class="top">
+  <div class="wrap topin">
+    <div class="brand">Fanta<b>Asta</b> <small>prototipo</small></div>
+    <nav class="steps" role="tablist" aria-label="Passaggi">
+      <button role="tab" data-tab="lega" id="t-lega"><span>1</span><i class="lbl" style="font-style:normal">Lega</i></button>
+      <button role="tab" data-tab="strategia" id="t-strategia"><span>2</span><i class="lbl" style="font-style:normal">Strategia</i></button>
+      <button role="tab" data-tab="asta" id="t-asta"><span>3</span><i class="lbl" style="font-style:normal">Asta live</i></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 1. LEGA -->
+  <section id="tab-lega">
+    <div class="intro">
+      <h1>La tua lega</h1>
+      <p class="muted">Imposta le regole: il resto dell'app si adatta a modalità, crediti e composizione della rosa.</p>
+    </div>
+    <div class="panel">
+      <div class="fields">
+        <div class="field"><span class="lab">Tipo di gioco</span>
+          <div class="seg" data-group="config.modalita">
+            <button type="button" data-val="classic">Classic</button>
+            <button type="button" data-val="mantra">Mantra</button>
+          </div>
+        </div>
+        <div class="field"><span class="lab">Tipo d'asta</span>
+          <div class="seg" data-group="config.tipoAsta">
+            <button type="button" data-val="chiamata">A chiamata</button>
+            <button type="button" data-val="random">Random</button>
+          </div>
+        </div>
+        <div class="field"><label for="f-formato">Formato</label>
+          <select id="f-formato" data-bind="config.formato">
+            <option value="calendario">A calendario (scontri diretti)</option>
+            <option value="punti">A punti (classifica totale)</option>
+            <option value="f1">Formula 1 (gran premi)</option>
+          </select>
+        </div>
+        <div class="field"><label for="f-data">Data dell'asta</label>
+          <input id="f-data" type="date" data-bind="config.data">
+        </div>
+        <div class="field"><label for="f-part">Partecipanti</label>
+          <input id="f-part" type="number" min="4" max="14" data-bind="config.partecipanti">
+        </div>
+        <div class="field"><label for="f-budget">Crediti a testa</label>
+          <input id="f-budget" type="number" min="100" step="10" data-bind="config.budget">
+        </div>
+      </div>
+      <p class="hint" id="mantra-note" hidden>Mantra: vedi i ruoli dettagliati (Por, Dc, E, M, T, W, Pc…) su ogni giocatore. I vincoli per ruolo Mantra arrivano nella prossima versione.</p>
+    </div>
+    <div class="panel">
+      <h3>Composizione della rosa</h3>
+      <div class="rosa">
+        <div class="field"><label for="f-rP"><span class="chip P">P</span> Portieri</label><input id="f-rP" type="number" min="1" data-bind="config.rosa.P"></div>
+        <div class="field"><label for="f-rD"><span class="chip D">D</span> Difensori</label><input id="f-rD" type="number" min="1" data-bind="config.rosa.D"></div>
+        <div class="field"><label for="f-rC"><span class="chip C">C</span> Centroc.</label><input id="f-rC" type="number" min="1" data-bind="config.rosa.C"></div>
+        <div class="field"><label for="f-rA"><span class="chip A">A</span> Attaccanti</label><input id="f-rA" type="number" min="1" data-bind="config.rosa.A"></div>
+      </div>
+      <p class="hint" id="rosa-tot"></p>
+    </div>
+    <div class="panel">
+      <h3>Fantallenatori</h3>
+      <p class="hint">Il primo sei tu. Rinomina gli altri come li chiamate nella lega.</p>
+      <div class="names" id="names"></div>
+    </div>
+    <div class="navrow"><button class="btn" data-go="strategia">Avanti: strategia</button></div>
+  </section>
+
+  <!-- 2. STRATEGIA -->
+  <section id="tab-strategia" hidden>
+    <div class="intro">
+      <h1>Strategia</h1>
+      <p class="muted">Scegli modulo, budget per reparto e obiettivi. Per ogni obiettivo ti propongo alternative simili e abbinamenti utili.</p>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="field"><label for="s-modulo">Modulo preferito</label><select id="s-modulo"></select></div>
+        <p class="hint" id="s-starters"></p>
+        <h3>Budget per reparto</h3>
+        <div id="s-plan" class="tlist"></div>
+        <p class="hint" id="s-plan-tot"></p>
+      </div>
+      <div class="panel">
+        <h3>Obiettivi</h3>
+        <div class="searchwrap"><input id="tq" autocomplete="off" placeholder="Cerca un giocatore da aggiungere"><div id="tqlist" class="optlist" hidden></div></div>
+        <div id="s-targets" class="tlist"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Piano d'asta</h3>
+      <div class="tablewrap" id="s-piano"></div>
+    </div>
+    <div class="navrow"><button class="btn quiet" data-go="lega">Indietro</button><button class="btn" data-go="asta">Vai all'asta</button></div>
+  </section>
+
+  <!-- 3. ASTA -->
+  <section id="tab-asta" hidden>
+    <div class="live">
+      <div class="live-main">
+        <div class="panel">
+          <label for="q">Giocatore chiamato</label>
+          <div class="searchwrap"><input id="q" autocomplete="off" placeholder="Scrivi le prime lettere, es. PE"><div id="qlist" class="optlist" hidden></div></div>
+          <div class="callrow">
+            <button class="btn ghost" id="rand" type="button">Estrai a caso</button>
+            <div class="seg small" id="randroles"></div>
+          </div>
+        </div>
+        <article class="panel card" id="card" aria-live="polite"></article>
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Ultimi acquisti</h3><button class="btn quiet" id="reset" type="button" style="padding:6px 10px;font-size:.85rem">Azzera asta</button></div>
+          <div id="log"></div>
+        </div>
+      </div>
+      <aside class="live-side">
+        <div class="panel" id="mine"></div>
+        <div class="panel" id="others"></div>
+        <div class="panel" id="trend"></div>
+      </aside>
+    </div>
+    <p class="note">Prototipo con dati di esempio: rose, valori e statistiche sono indicativi e vanno sostituiti con una fonte dati verificata. Lo stato dell'asta resta salvato solo in questo browser.</p>
+  </section>
+</main>
+
+<script>
+/* ---------- Dati di esempio: [nome, squadra, ruolo, ruoli Mantra, valore su 500 cr, fantamedia, titolarità %, rigorista] ---------- */
+const RAW = [
+["Svilar","Roma","P","Por",28,5.4,95,0],["Gollini","Roma","P","Por",1,5.0,8,0],["Maignan","Milan","P","Por",26,5.3,95,0],["Terracciano","Milan","P","Por",1,5.0,8,0],
+["Sommer","Inter","P","Por",20,5.2,85,0],["J. Martínez","Inter","P","Por",3,5.1,20,0],["Di Gregorio","Juventus","P","Por",20,5.1,90,0],["Milinković-Savić V.","Napoli","P","Por",18,5.2,90,0],
+["Meret","Napoli","P","Por",3,5.1,15,0],["Carnesecchi","Atalanta","P","Por",20,5.2,95,0],["Provedel","Lazio","P","Por",13,5.0,85,0],["De Gea","Fiorentina","P","Por",14,4.9,90,0],
+["Skorupski","Bologna","P","Por",10,5.0,85,0],["Butez","Como","P","Por",13,5.1,95,0],["Caprile","Cagliari","P","Por",8,4.8,90,0],["Falcone","Lecce","P","Por",6,4.7,95,0],
+["Suzuki","Parma","P","Por",7,4.8,90,0],["Okoye","Udinese","P","Por",6,4.8,90,0],["Israel","Torino","P","Por",6,4.8,85,0],["Leali","Genoa","P","Por",5,4.8,85,0],
+["Dimarco","Inter","D","Ds;E",30,6.6,90,0],["Bastoni","Inter","D","Dc;Ds",20,6.2,90,0],["Dumfries","Inter","D","Dd;E",18,6.3,75,0],["Mancini","Roma","D","Dc",15,6.1,95,0],
+["Wesley","Roma","D","Dd;E",13,6.1,85,0],["Angeliño","Roma","D","Ds;E",11,6.0,85,0],["Ndicka","Roma","D","Dc",9,5.9,90,0],["Cambiaso","Juventus","D","Dd;Ds;E",16,6.1,85,0],
+["Bremer","Juventus","D","Dc",13,5.9,85,0],["Kalulu","Juventus","D","Dc;Dd",9,5.9,85,0],["Di Lorenzo","Napoli","D","Dd;Dc",14,6.0,95,0],["Buongiorno","Napoli","D","Dc",10,5.9,85,0],
+["Olivera","Napoli","D","Ds;Dc",9,5.9,70,0],["Pavlović","Milan","D","Dc",10,6.0,85,0],["Estupiñán","Milan","D","Ds;E",9,5.9,70,0],["Tomori","Milan","D","Dc",8,5.9,80,0],
+["Zappacosta","Atalanta","D","Dd;E",10,6.1,75,0],["Bernasconi","Atalanta","D","Ds;E",8,5.9,70,0],["Hien","Atalanta","D","Dc",7,5.9,85,0],["Nuno Tavares","Lazio","D","Ds;E",14,6.2,80,0],
+["Romagnoli","Lazio","D","Dc",11,6.0,90,0],["Gila","Lazio","D","Dc",9,5.9,90,0],["Dodô","Fiorentina","D","Dd;E",12,6.1,90,0],["Gosens","Fiorentina","D","Ds;E",11,6.1,75,0],
+["Ranieri","Fiorentina","D","Dc",8,5.9,85,0],["Holm","Bologna","D","Dd",8,5.9,75,0],["Miranda","Bologna","D","Ds",8,5.9,75,0],["Lucumí","Bologna","D","Dc",7,5.8,85,0],
+["Valle","Como","D","Ds",8,6.0,85,0],["Kempf","Como","D","Dc",7,5.9,85,0],["Coco","Torino","D","Dc",6,5.8,90,0],["Valeri","Parma","D","Ds;E",6,5.8,85,0],
+["Kristensen","Udinese","D","Dc",5,5.7,85,0],["Zappa","Cagliari","D","Dd",5,5.7,85,0],["Gallo","Lecce","D","Ds",5,5.7,90,0],["Martín","Genoa","D","Ds;E",6,5.9,85,0],
+["McTominay","Napoli","C","M;C;T",32,6.9,95,0],["De Bruyne","Napoli","C","C;T",26,6.6,75,1],["Anguissa","Napoli","C","M;C",14,6.2,90,0],["Lobotka","Napoli","C","M",7,5.9,90,0],
+["Çalhanoğlu","Inter","C","M;C",24,6.5,85,1],["Barella","Inter","C","C",18,6.3,90,0],["Mkhitaryan","Inter","C","C;T",8,6.0,55,0],["Zieliński","Inter","C","C;T",8,6.0,50,0],
+["Soulé","Roma","C","W;T",20,6.4,85,0],["Pellegrini L.","Roma","C","C;T",13,6.2,60,0],["Koné M.","Roma","C","M;C",12,6.0,90,0],["Cristante","Roma","C","M;C",10,6.0,85,0],
+["El Aynaoui","Roma","C","M;C",8,5.9,65,0],["Pulisic","Milan","C","W;T",30,6.9,85,1],["Modrić","Milan","C","M;C",14,6.2,85,0],["Rabiot","Milan","C","C",14,6.3,85,0],
+["Fofana","Milan","C","M;C",11,6.0,75,0],["Loftus-Cheek","Milan","C","C;T",11,6.1,60,0],["Koopmeiners","Juventus","C","C;T",12,6.0,65,0],["Thuram K.","Juventus","C","C",12,6.1,80,0],
+["McKennie","Juventus","C","C;E",11,6.1,75,0],["Locatelli","Juventus","C","M",9,5.9,85,0],["De Ketelaere","Atalanta","C","T;A",18,6.4,80,0],["Ederson","Atalanta","C","M;C",12,6.1,85,0],
+["De Roon","Atalanta","C","M",8,5.9,85,0],["Zaccagni","Lazio","C","W;A",16,6.4,85,1],["Guendouzi","Lazio","C","C",10,6.0,90,0],["Rovella","Lazio","C","M",8,5.9,85,0],
+["Nico Paz","Como","C","T",26,6.7,95,1],["Da Cunha","Como","C","M;C",6,5.9,85,0],["Orsolini","Bologna","C","W;A",22,6.6,85,1],["Ferguson L.","Bologna","C","C;T",11,6.1,80,0],
+["Fagioli","Fiorentina","C","M;C",9,6.0,85,0],["Mandragora","Fiorentina","C","M;C",9,6.1,85,0],["Vlašić","Torino","C","T",10,6.1,85,1],["Zaniolo","Udinese","C","T;W",10,6.1,80,0],
+["Atta","Udinese","C","C;T",7,6.0,80,0],["Malinovskyi","Genoa","C","C;T",8,6.0,75,0],["Bernabé","Parma","C","M;C",6,5.9,80,0],["Pessina","Monza","C","C;T",5,5.9,95,1],
+["Coulibaly","Lecce","C","M;C",4,5.8,90,0],["Adopo","Cagliari","C","M;C",4,5.8,85,0],
+["Lautaro","Inter","A","Pc",45,7.3,95,1],["Thuram M.","Inter","A","A;Pc",32,6.9,85,0],["Bonny","Inter","A","A;Pc",10,6.2,40,0],["Pio Esposito","Inter","A","Pc",9,6.1,40,0],
+["Højlund","Napoli","A","Pc",30,6.8,90,0],["Lukaku","Napoli","A","Pc",16,6.5,45,1],["Malen","Roma","A","A;Pc",26,6.8,85,0],["Dovbyk","Roma","A","Pc",14,6.3,45,1],
+["Yildiz","Juventus","A","W;A",30,6.9,90,1],["David","Juventus","A","A;Pc",18,6.4,60,0],["Openda","Juventus","A","A;Pc",15,6.3,55,0],["Leão","Milan","A","W;A",30,6.9,85,0],
+["Nkunku","Milan","A","A;T",16,6.4,55,0],["Giménez","Milan","A","Pc",15,6.3,55,0],["Scamacca","Atalanta","A","Pc",20,6.6,70,1],["Krstović","Atalanta","A","Pc",16,6.4,55,0],
+["Kean","Fiorentina","A","Pc",26,6.8,90,1],["Piccoli","Fiorentina","A","Pc",12,6.2,45,0],["Castro S.","Bologna","A","Pc",20,6.6,85,0],["Dallinga","Bologna","A","Pc",8,6.1,40,0],
+["Berardi","Sassuolo","A","W;A",20,6.7,85,1],["Pinamonti","Sassuolo","A","Pc",11,6.3,85,0],["Dia","Lazio","A","A;T",12,6.3,65,0],["Douvikas","Como","A","Pc",12,6.3,70,0],
+["Morata","Como","A","Pc",9,6.2,50,0],["Simeone","Torino","A","Pc",12,6.3,80,0],["Zapata","Torino","A","Pc",9,6.2,55,1],["Davis","Udinese","A","Pc",12,6.4,80,1],
+["Colombo","Genoa","A","Pc",9,6.2,80,0],["Esposito Seb.","Cagliari","A","A;Pc",10,6.3,85,1],["Pellegrino","Parma","A","Pc",10,6.3,85,0],["Camarda","Lecce","A","Pc",7,6.0,75,0],
+["Orban","Verona","A","Pc",8,6.2,80,1]
+];
+
+const ROLES=['P','D','C','A'];
+const ROLE_NAME={P:'Portieri',D:'Difensori',C:'Centrocampisti',A:'Attaccanti'};
+const ROLE_ONE={P:'portiere',D:'difensore',C:'centrocampista',A:'attaccante'};
+const REPARTO={P:'porta',D:'difesa',C:'centrocampo',A:'attacco'};
+const MODULI={classic:['3-4-3','3-5-2','4-3-3','4-4-2','4-5-1','5-3-2','5-4-1'],mantra:['3-4-3','3-4-1-2','3-4-2-1','3-5-2','3-5-1-1','4-3-3','4-3-1-2','4-4-2','4-1-4-1','4-4-1-1','4-2-3-1']};
+const KEY='fantaasta-v1';
+
+function norm(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}
+function slug(s){return norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const PLAYERS=RAW.map(([name,team,role,mantra,v,fm,tit,rig])=>({id:slug(name+'-'+team),name,team,role,mantra:mantra.split(';'),v,fm,tit,rig:!!rig}));
+
+/* ---------- Stato ---------- */
+const DEFAULT={
+  tab:'lega',
+  config:{modalita:'classic',formato:'calendario',tipoAsta:'chiamata',partecipanti:8,budget:500,data:'',
+    nomi:['Tu','Avversario 2','Avversario 3','Avversario 4','Avversario 5','Avversario 6','Avversario 7','Avversario 8'],
+    rosa:{P:3,D:8,C:8,A:6},modulo:'3-4-3',plan:{P:7,D:16,C:29,A:48}},
+  targets:[{id:'svilar-roma',pri:'alta'},{id:'malen-roma',pri:'alta'}],
+  sales:[],custom:[],current:'pessina-monza',randRole:''
+};
+let state=load();
+const ui={buyer:null,price:'',err:'',confirmReset:false};
+function load(){
+  let s=null;
+  try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){s=null}
+  const d=JSON.parse(JSON.stringify(DEFAULT));
+  if(!s||typeof s!=='object')return d;
+  return {...d,...s,config:{...d.config,...(s.config||{}),rosa:{...d.config.rosa,...((s.config||{}).rosa||{})},plan:{...d.config.plan,...((s.config||{}).plan||{})}}};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+/* ---------- Calcoli ---------- */
+function all(){return PLAYERS.concat(state.custom)}
+let _map=null,_mapN=-1;
+function getP(id){if(!_map||_mapN!==state.custom.length){_map=new Map(all().map(p=>[p.id,p]));_mapN=state.custom.length}return _map.get(id)}
+function n(){return Math.max(2,Math.min(14,Number(state.config.partecipanti)||8))}
+function teams(){const a=state.config.nomi.slice(0,n());while(a.length<n())a.push('Avversario '+(a.length+1));return a}
+function saleOf(id){return state.sales.find(s=>s.pid===id)}
+function roster(i){return state.sales.filter(s=>s.team===i).map(s=>({p:getP(s.pid),price:s.price})).filter(x=>x.p)}
+function credits(i){return state.config.budget-roster(i).reduce((s,x)=>s+x.price,0)}
+function count(i,r){return roster(i).filter(x=>x.p.role===r).length}
+function totalSlots(){return ROLES.reduce((s,r)=>s+(Number(state.config.rosa[r])||0),0)}
+function slotsLeft(i){return totalSlots()-roster(i).length}
+function maxBid(i){const l=slotsLeft(i);return l<=0?0:Math.max(0,credits(i)-(l-1))}
+function scale(){return state.config.budget/500*Math.pow(n()/8,0.3)}
+function starters(r){if(r==='P')return 1;const parts=state.config.modulo.split('-').map(Number);if(r==='D')return parts[0];if(r==='A')return parts[parts.length-1];return parts.slice(1,-1).reduce((a,b)=>a+b,0)}
+function ratios(filter){return state.sales.map(s=>({s,p:getP(s.pid)})).filter(x=>x.p&&filter(x.p)).map(x=>Math.min(3,Math.max(.3,x.s.price/Math.max(1,x.p.v*scale()))))}
+function trend(r){
+  const rr=ratios(p=>p.role===r), g=ratios(()=>true);
+  const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+  if(rr.length){const w=rr.length/(rr.length+3);return 1+(avg(rr)-1)*w}
+  if(g.length){const w=g.length/(g.length+6);return 1+(avg(g)-1)*w}
+  return 1;
+}
+function fairOf(p){return Math.max(1,Math.round(p.v*scale()*trend(p.role)))}
+
+function evaluate(p){
+  const c=state.config,r=p.role,need=Number(c.rosa[r])||0;
+  const mine=roster(0).filter(x=>x.p.role===r);
+  const roleLeft=need-mine.length,tot=totalSlots(),myCount=roster(0).length;
+  const cap=maxBid(0),tr=trend(r),fair=fairOf(p);
+  const out={fair,deal:Math.max(1,Math.round(fair*.75)),max:0,verdict:'lascia',reasons:[],place:'',rivals:[]};
+  out.rivals=teams().map((nm,i)=>({nm,i})).filter(t=>t.i>0&&count(t.i,r)<need&&maxBid(t.i)>=fair).map(t=>t.nm);
+  const R=out.reasons;
+  if(roleLeft<=0){out.verdict='pieno';R.push(`Hai già ${need} ${ROLE_NAME[r].toLowerCase()} su ${need}: reparto completo.`);return out}
+  if(cap<1){R.push('Non hai più crediti da spendere.');return out}
+  let f=1;
+  const tg=state.targets.find(t=>t.id===p.id);
+  if(tg){f*=tg.pri==='alta'?1.2:1.1;R.push(`È un tuo obiettivo (priorità ${tg.pri}).`)}
+  const st=starters(r),mineTit=mine.filter(x=>x.p.tit>=70).length,fill=myCount/tot;
+  if(p.v<=8&&p.tit>=80&&(fill>=.6||roleLeft<=2)){f*=1.45;R.push('Titolare sicuro a pochi crediti: a questo punto dell\'asta è ideale per chiudere il reparto.')}
+  else if(p.tit>=70&&mineTit<st){f*=1.08;R.push(`Ti servono titolari in ${REPARTO[r]}: ne hai ${mineTit} su ${st} del tuo ${c.modulo}.`)}
+  else if(p.tit<50){f*=.85;R.push(`Titolarità bassa (${p.tit}%): rischia molta panchina.`)}
+  else if(mineTit>=st&&p.tit>=70&&r!=='P'){f*=.92;R.push('Hai già i titolari del reparto: sarebbe una riserva di lusso.')}
+  if(r==='P'&&mine.some(x=>x.p.team===p.team)){f*=1.1;R.push(`Completa la batteria di portieri del ${p.team}.`)}
+  const tier=all().filter(q=>q.role===r&&q.id!==p.id&&q.v>=p.v*.8&&q.v>=5);
+  if(tier.length>=3){const rem=tier.filter(q=>!saleOf(q.id)).length,gone=1-rem/tier.length;if(gone>=.5){f*=1+.25*gone;R.push(`Restano ${rem} giocatori di questo livello su ${tier.length}: sta diventando raro.`)}}
+  const left=tot-myCount;
+  if(fill>=.7&&left>0&&credits(0)/left>fair*1.5){f*=1.15;R.push('Ti restano molti crediti per pochi posti: puoi spingerti.')}
+  const pct=Math.round((tr-1)*100),own=ratios(q=>q.role===r).length>0,where=own?`in ${REPARTO[r]}`:'finora';
+  if(pct>=8)R.push(`Asta calda ${where}: prezzi +${pct}% sulle stime.`);
+  else if(pct<=-8)R.push(`Asta fredda ${where}: si compra il ${Math.abs(pct)}% sotto stima.`);
+  let max=Math.round(fair*f);
+  const roleBudgetLeft=c.budget*(Number(c.plan[r])||0)/100-mine.reduce((s,x)=>s+x.price,0);
+  const roleCap=Math.max(1,Math.round(roleBudgetLeft-(roleLeft-1)));
+  if(max>roleCap){
+    if(tg)R.push(`Sfora il budget previsto per il reparto (${roleCap} cr liberi): ha senso solo perché è un obiettivo.`);
+    else{max=roleCap;R.push(`Per il piano di ${REPARTO[r]} ti restano ${roleCap} cr da usare su un solo giocatore.`)}
+  }
+  if(max>cap){max=cap;R.push(`Puoi offrire al massimo ${cap} cr: tieni 1 cr per ogni posto ancora vuoto.`)}
+  max=Math.max(1,max);out.max=max;
+  const ratio=max/fair;
+  out.verdict=ratio>=1?'punta':ratio>=.85?'valuta':'lascia';
+  if(!out.rivals.length&&out.verdict!=='lascia'&&fair>1)R.push('Nessun avversario ha crediti e posti per arrivare al prezzo atteso: prova a prenderlo all\'affare.');
+  const pool=[...mine.map(x=>x.p),p].sort((a,b)=>b.fm*b.tit-a.fm*a.tit),rank=pool.indexOf(p);
+  out.place=rank<st?`Titolare in ${REPARTO[r]} nel tuo ${c.modulo}.`:`${rank+1}° ${ROLE_ONE[r]} della tua rosa: riserva nel ${c.modulo}.`;
+  return out;
+}
+function similar(p,k=3){
+  return all().filter(q=>q.role===p.role&&q.id!==p.id&&!saleOf(q.id)&&q.v>=2)
+    .map(q=>({q,d:Math.abs(q.v-p.v)/Math.max(p.v,5)+Math.abs(q.fm-p.fm)*.6+Math.abs(q.tit-p.tit)/200}))
+    .sort((a,b)=>a.d-b.d).slice(0,k).map(x=>x.q);
+}
+function pairings(p){
+  const same=all().filter(q=>q.team===p.team&&q.role===p.role&&q.id!==p.id&&!saleOf(q.id));
+  if(p.role==='P'){const b=same.sort((a,b)=>a.v-b.v)[0];return b?{q:b,why:'secondo portiere dello stesso club: blindi la porta a poco'}:null}
+  const b=same.sort((a,b)=>b.tit-a.tit)[0];
+  return b?{q:b,why:`copertura: se ${p.name} si ferma, gioca lui`}:null;
+}
+
+/* ---------- Ricerca con autocompletamento ---------- */
+function search(q){
+  const s=norm(q).trim();if(!s)return[];
+  return all().map(p=>{const nm=norm(p.name),words=nm.split(/[\s.\-]+/);
+    let sc=99;if(words.some(w=>w.startsWith(s)))sc=0;else if(nm.includes(s))sc=1;else if(norm(p.team).startsWith(s))sc=2;
+    return{p,sc}}).filter(x=>x.sc<99).sort((a,b)=>a.sc-b.sc||b.p.v-a.p.v).slice(0,8).map(x=>x.p);
+}
+function bindSearch(input,list,onPick){
+  let items=[],active=0;
+  const close=()=>{list.hidden=true;list.innerHTML=''};
+  const draw=()=>{
+    const q=input.value;items=search(q);if(!q.trim()){close();return}
+    const tm=teams();
+    list.innerHTML=items.map((p,i)=>{const s=saleOf(p.id);
+      return `<button type="button" class="opt${i===active?' active':''}${s?' sold':''}" data-i="${i}" role="option"><span class="chip ${p.role}">${p.role}</span><span class="nm">${esc(p.name)} <span class="tm">${esc(p.team)}</span></span><span class="pr">${s?'venduto a '+esc(tm[s.team]||'?')+' · '+s.price:'~'+fairOf(p)+' cr'}</span></button>`}).join('')
+      +`<div class="addnew">Non c'è? Aggiungi «${esc(q.trim())}» come ${ROLES.map(r=>`<button type="button" data-new="${r}">${r}</button>`).join('')}</div>`;
+    list.hidden=false;
+  };
+  input.addEventListener('input',()=>{active=0;draw()});
+  input.addEventListener('focus',()=>{if(input.value.trim())draw()});
+  input.addEventListener('keydown',e=>{
+    if(list.hidden)return;
+    if(e.key==='ArrowDown'){e.preventDefault();active=Math.min(items.length-1,active+1);draw()}
+    else if(e.key==='ArrowUp'){e.preventDefault();active=Math.max(0,active-1);draw()}
+    else if(e.key==='Enter'){e.preventDefault();if(items[active]){onPick(items[active]);input.value='';close()}}
+    else if(e.key==='Escape'){close()}
+  });
+  list.addEventListener('mousedown',e=>e.preventDefault());
+  list.addEventListener('click',e=>{
+    const b=e.target.closest('[data-i]');
+    if(b){onPick(items[+b.dataset.i]);input.value='';close();return}
+    const nb=e.target.closest('[data-new]');
+    if(nb){const name=input.value.trim();if(!name)return;
+      const p={id:'x-'+slug(name)+'-'+Date.now().toString(36),name,team:'—',role:nb.dataset.new,mantra:[],v:1,fm:6,tit:50,rig:false,custom:true};
+      state.custom.push(p);save();onPick(p);input.value='';close()}
+  });
+  input.addEventListener('blur',()=>setTimeout(close,150));
+}
+
+/* ---------- Navigazione ---------- */
+function setTab(t){state.tab=t;save();
+  ['lega','strategia','asta'].forEach(k=>{document.getElementById('tab-'+k).hidden=k!==t;document.getElementById('t-'+k).setAttribute('aria-selected',k===t)});
+  if(t==='lega')renderLega();if(t==='strategia')renderStrategia();if(t==='asta')renderAsta();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.go)));
+
+function getPath(path){return path.split('.').reduce((o,k)=>o?.[k],state)}
+function setPath(path,val){const ks=path.split('.'),last=ks.pop();ks.reduce((o,k)=>o[k],state)[last]=val}
+
+/* ---------- 1. Lega ---------- */
+function renderLega(){
+  const c=state.config;
+  document.querySelectorAll('#tab-lega [data-bind]').forEach(el=>{el.value=getPath(el.dataset.bind)??''});
+  document.querySelectorAll('#tab-lega [data-group]').forEach(g=>{const v=getPath(g.dataset.group);g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.val===v))});
+  document.getElementById('mantra-note').hidden=c.modalita!=='mantra';
+  document.getElementById('rosa-tot').textContent=`${totalSlots()} giocatori a testa · ${totalSlots()*n()} in tutta la lega · ${c.budget*n()} crediti in circolo.`;
+  const tm=teams();
+  document.getElementById('names').innerHTML=tm.map((nm,i)=>`<div class="field"><label for="nm-${i}">${i===0?'Tu':'Fantallenatore '+(i+1)}</label><input id="nm-${i}" data-name="${i}" value="${esc(nm)}"></div>`).join('');
+}
+document.getElementById('tab-lega').addEventListener('change',e=>{
+  const el=e.target;if(!el.dataset.bind)return;
+  let v=el.type==='number'?Math.max(Number(el.min)||0,Math.round(Number(el.value)||0)):el.value;
+  setPath(el.dataset.bind,v);save();renderLega();
+});
+document.getElementById('tab-lega').addEventListener('input',e=>{
+  const i=e.target.dataset.name;if(i===undefined)return;
+  const tm=teams();tm[+i]=e.target.value||('Avversario '+(+i+1));state.config.nomi=tm;save();
+});
+document.getElementById('tab-lega').addEventListener('click',e=>{
+  const b=e.target.closest('[data-group] button');if(!b)return;
+  const path=b.parentElement.dataset.group;setPath(path,b.dataset.val);
+  if(path==='config.modalita'&&!MODULI[b.dataset.val].includes(state.config.modulo))state.config.modulo=MODULI[b.dataset.val][0];
+  save();renderLega();
+});
+
+/* ---------- 2. Strategia ---------- */
+function renderStrategia(){
+  const c=state.config;
+  const sel=document.getElementById('s-modulo');
+  sel.innerHTML=MODULI[c.modalita].map(m=>`<option${m===c.modulo?' selected':''}>${m}</option>`).join('');
+  document.getElementById('s-starters').textContent=`Titolari da coprire: ${ROLES.map(r=>starters(r)+' '+ROLE_NAME[r].toLowerCase()).join(', ')}.`;
+  const planTot=ROLES.reduce((s,r)=>s+(Number(c.plan[r])||0),0);
+  const sp=document.getElementById('s-plan');
+  if(!sp.dataset.built){
+    sp.innerHTML=ROLES.map(r=>`<div class="trow-h"><span class="chip ${r}">${r}</span><span class="nm">${ROLE_NAME[r]}</span><input id="plan-${r}" data-plan="${r}" type="number" min="0" max="100" style="width:80px;text-align:right"><span class="muted" style="width:20px">%</span><span id="plancr-${r}" style="width:70px;text-align:right;font-weight:600"></span></div>`).join('');
+    sp.dataset.built='1';
+  }
+  ROLES.forEach(r=>{const inp=document.getElementById('plan-'+r);if(document.activeElement!==inp)inp.value=c.plan[r];document.getElementById('plancr-'+r).textContent=Math.round(c.budget*(Number(c.plan[r])||0)/100)+' cr'});
+  const pt=document.getElementById('s-plan-tot');
+  pt.innerHTML=planTot===100?`Totale 100% · ${c.budget} cr`:`<span class="warnline">Totale ${planTot}%: porta la somma a 100%.</span>`;
+  renderTargets();renderPiano();
+}
+function renderTargets(){
+  const box=document.getElementById('s-targets');
+  if(!state.targets.length){box.innerHTML='<p class="hint">Nessun obiettivo. Cerca un giocatore qui sopra per aggiungerlo.</p>';return}
+  box.innerHTML=state.targets.map(t=>{const p=getP(t.id);if(!p)return'';
+    const sim=similar(p),pa=pairings(p),s=saleOf(p.id);
+    return `<div class="trow">
+      <div class="trow-h"><span class="chip ${p.role}">${p.role}</span><span class="nm">${esc(p.name)} <span class="muted small">${esc(p.team)}</span></span>
+        <span class="muted small">${s?'venduto · '+s.price+' cr':'~'+fairOf(p)+' cr'}</span>
+        <div class="seg small" data-pri="${p.id}"><button type="button" data-val="alta" aria-pressed="${t.pri==='alta'}">Alta</button><button type="button" data-val="media" aria-pressed="${t.pri==='media'}">Media</button></div>
+        <button class="xbtn" type="button" data-rm="${p.id}" aria-label="Rimuovi ${esc(p.name)}">✕</button></div>
+      ${sim.length?`<div class="sugg"><b>Alternative simili:</b>${sim.map(q=>`<button type="button" class="pill" data-add="${q.id}" title="Aggiungi agli obiettivi">${esc(q.name)} · ${esc(q.team)} · ~${fairOf(q)}</button>`).join('')}</div>`:''}
+      ${pa?`<div class="sugg"><b>Abbinamento:</b><button type="button" class="pill" data-add="${pa.q.id}">${esc(pa.q.name)} · ~${fairOf(pa.q)}</button><span>${esc(pa.why)}</span></div>`:''}
+    </div>`}).join('');
+}
+function renderPiano(){
+  const c=state.config;
+  const rows=ROLES.map(r=>{
+    const bud=Math.round(c.budget*(Number(c.plan[r])||0)/100),slots=Number(c.rosa[r])||0;
+    const tg=state.targets.map(t=>getP(t.id)).filter(p=>p&&p.role===r);
+    const cost=tg.reduce((s,p)=>s+fairOf(p),0),rest=slots-tg.length,per=rest>0?Math.round((bud-cost)/rest):0;
+    const over=cost>bud||(rest>0&&bud-cost<rest);
+    return `<tr><td><span class="chip ${r}">${r}</span> ${ROLE_NAME[r]}</td><td class="n">${slots}</td><td class="n">${bud}</td><td>${tg.length?tg.map(p=>esc(p.name)).join(', '):'<span class="muted">—</span>'}</td><td class="n">${cost}</td><td class="n${over?' warnline':''}">${rest>0?per+' cr × '+rest:'—'}</td></tr>`}).join('');
+  document.getElementById('s-piano').innerHTML=`<table><thead><tr><th>Reparto</th><th class="n">Posti</th><th class="n">Budget</th><th>Obiettivi</th><th class="n">Costo atteso</th><th class="n">Resto per posto</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+document.getElementById('s-modulo').addEventListener('change',e=>{state.config.modulo=e.target.value;save();renderStrategia()});
+document.getElementById('s-plan').addEventListener('input',e=>{const r=e.target.dataset.plan;if(!r)return;state.config.plan[r]=Math.max(0,Math.min(100,Math.round(Number(e.target.value)||0)));save();renderStrategia()});
+document.getElementById('s-targets').addEventListener('click',e=>{
+  const rm=e.target.closest('[data-rm]');if(rm){state.targets=state.targets.filter(t=>t.id!==rm.dataset.rm);save();renderStrategia();return}
+  const ad=e.target.closest('[data-add]');if(ad){addTarget(ad.dataset.add);return}
+  const pb=e.target.closest('[data-pri] button');if(pb){const t=state.targets.find(t=>t.id===pb.parentElement.dataset.pri);if(t){t.pri=pb.dataset.val;save();renderStrategia()}}
+});
+function addTarget(id){if(!state.targets.some(t=>t.id===id))state.targets.push({id,pri:'media'});save();renderStrategia()}
+bindSearch(document.getElementById('tq'),document.getElementById('tqlist'),p=>addTarget(p.id));
+
+/* ---------- 3. Asta live ---------- */
+function renderAsta(){
+  const rr=document.getElementById('randroles');
+  document.getElementById('rand').textContent=state.config.tipoAsta==='random'?'Estrai il prossimo':'Simula una chiamata';
+  rr.innerHTML=[['','Tutti'],...ROLES.map(r=>[r,r])].map(([v,l])=>`<button type="button" data-rr="${v}" aria-pressed="${state.randRole===v}">${l}</button>`).join('');
+  renderCard();renderSide();renderLog();
+}
+function renderCard(){
+  const card=document.getElementById('card');
+  const p=state.current&&getP(state.current);
+  if(!p){card.innerHTML=`<div class="empty"><h2 style="color:var(--ink)">In attesa della prossima chiamata</h2><p>Scrivi le prime lettere del giocatore appena chiamato e scegli dalla lista: ti dico se puntare e fino a quanto.</p></div>`;return}
+  const s=saleOf(p.id),tm=teams(),ev=evaluate(p);
+  const vl={punta:'Punta',valuta:'Valuta',lascia:'Lascia',pieno:'Reparto pieno'}[ev.verdict];
+  const alts=ev.verdict==='lascia'||ev.verdict==='valuta'?similar(p,3):[];
+  card.innerHTML=`
+    <div class="ph">
+      <div class="who"><h2><span class="chip ${p.role}">${p.role}</span>${esc(p.name)}</h2>
+        <span class="muted">${esc(p.team)}${state.config.modalita==='mantra'&&p.mantra.length?' · Mantra: '+p.mantra.join(', '):''}${p.custom?' · aggiunto da te':''}</span></div>
+      ${s?'':`<span class="verdict v-${ev.verdict}">${vl}</span>`}
+    </div>
+    ${s?`<div class="sold-banner"><span>Venduto a <b>${esc(tm[s.team]||'?')}</b> per <b>${s.price} cr</b></span><button type="button" class="linkbtn" data-undo="${s.t}">Annulla vendita</button></div>`:`
+    <div class="nums">
+      <div class="num main"><span class="k">Offri fino a</span><span class="val">${ev.verdict==='pieno'?'—':ev.max}<small>${ev.verdict==='pieno'?'':'cr'}</small></span></div>
+      <div class="num"><span class="k">Affare sotto</span><span class="val">${ev.deal}<small>cr</small></span></div>
+      <div class="num"><span class="k">Prezzo atteso</span><span class="val">${ev.fair}<small>cr</small></span></div>
+    </div>`}
+    <div class="stats"><span>Fantamedia <b>${p.fm.toFixed(2)}</b></span><span>Titolarità <b>${p.tit}%</b></span><span>Rigorista <b>${p.rig?'Sì':'No'}</b></span></div>
+    ${s?'':`<p class="place">${esc(ev.place||'')}</p>
+    <ul class="reasons">${ev.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <p class="small muted">${ev.rivals.length?'Possono contendertelo: '+ev.rivals.map(esc).join(', ')+'.':'Nessun avversario può arrivare al prezzo atteso.'}</p>
+    ${alts.length?`<div class="sugg"><b>Se sale troppo:</b>${alts.map(q=>`<button type="button" class="pill" data-pick="${q.id}">${esc(q.name)} · ~${fairOf(q)}</button>`).join('')}</div>`:''}
+    <div class="buy">
+      <span class="lab">Chi l'ha preso?</span>
+      <div class="seg" id="buyers">${tm.map((nm,i)=>`<button type="button" data-buyer="${i}" aria-pressed="${ui.buyer===i}">${esc(nm)}</button>`).join('')}</div>
+      <div class="buyrow">
+        <div class="field"><label for="price">Prezzo finale</label><input id="price" type="number" min="1" inputmode="numeric" value="${esc(ui.price)}" placeholder="${ev.fair}"></div>
+        <button type="button" class="btn" id="register">Registra acquisto</button>
+        <button type="button" class="btn quiet" id="skip">Invenduto</button>
+      </div>
+      ${ui.err?`<p class="err">${esc(ui.err)}</p>`:''}
+    </div>`}`;
+}
+function renderSide(){
+  const c=state.config,tm=teams(),my=roster(0);
+  document.getElementById('mine').innerHTML=`
+    <h3>La tua rosa</h3>
+    <div class="credits"><span class="big">${credits(0)}</span><span class="muted">cr su ${c.budget} · ${slotsLeft(0)} posti liberi · puntata max ${maxBid(0)} cr</span></div>
+    ${ROLES.map(r=>{const list=my.filter(x=>x.p.role===r),need=Number(c.rosa[r])||0;
+      const filled=list.map(x=>`<div class="slot"><span>${esc(x.p.name)} <span class="muted">${esc(x.p.team)}</span></span><span>${x.price}</span></div>`).join('');
+      const empty=Array.from({length:Math.max(0,need-list.length)},()=>`<div class="slot vuoto"><span>libero</span><span></span></div>`).join('');
+      return `<div class="reparto"><div class="reparto-h"><span class="chip ${r}">${r}</span>${ROLE_NAME[r]}<span class="cnt">${list.length}/${need} · ${list.reduce((s,x)=>s+x.price,0)} cr</span></div>${filled}${empty}</div>`}).join('')}`;
+  document.getElementById('others').innerHTML=`<h3>Avversari</h3><div class="tablewrap"><table><thead><tr><th>Squadra</th><th class="n">Crediti</th>${ROLES.map(r=>`<th class="n">${r}</th>`).join('')}<th class="n">Max</th></tr></thead><tbody>
+    ${tm.map((nm,i)=>i===0?'':`<tr><td>${esc(nm)}</td><td class="n">${credits(i)}</td>${ROLES.map(r=>`<td class="n">${count(i,r)}/${c.rosa[r]}</td>`).join('')}<td class="n">${maxBid(i)}</td></tr>`).join('')}</tbody></table></div>`;
+  const sold=state.sales.length;
+  document.getElementById('trend').innerHTML=`<h3>Andamento dell'asta</h3>
+    <p class="small muted">${sold?`${sold} giocatori venduti su ${totalSlots()*n()} posti. Prezzi reali rispetto alle stime:`:'Ancora nessuna vendita: le stime partono dai valori di base e si correggono a ogni acquisto.'}</p>
+    ${ROLES.map(r=>{const k=ratios(p=>p.role===r).length,pct=Math.round((trend(r)-1)*100),w=Math.min(50,Math.abs(pct));
+      const col=pct>=8?'var(--bad)':pct<=-8?'var(--ok)':'var(--muted)';
+      return `<div class="trendrow"><span class="chip ${r}">${r}</span><div class="bar"><i style="left:${pct>=0?50:50-w}%;width:${w}%;background:${col}"></i><i style="left:50%;width:1px;background:var(--line)"></i></div><span style="color:${col};font-weight:600;min-width:64px;text-align:right">${k?(pct>0?'+':'')+pct+'%':'—'}</span></div>`}).join('')}`;
+}
+function renderLog(){
+  const tm=teams(),last=state.sales.slice(-8).reverse();
+  document.getElementById('log').innerHTML=last.length?last.map(s=>{const p=getP(s.pid);if(!p)return'';
+    return `<div class="logrow"><span class="chip ${p.role}">${p.role}</span><span class="nm"><b>${esc(p.name)}</b> <span class="muted">→ ${esc(tm[s.team]||'?')}</span></span><span>${s.price} cr</span><button type="button" class="linkbtn" data-undo="${s.t}">Annulla</button></div>`}).join('')
+    :'<p class="hint">Gli acquisti registrati compaiono qui, con la possibilità di annullarli.</p>';
+  const rb=document.getElementById('reset');
+  rb.textContent=ui.confirmReset?'Conferma: cancella tutti gli acquisti':'Azzera asta';
+  rb.className=ui.confirmReset?'btn danger':'btn quiet';
+}
+function pick(p){state.current=p.id;ui.buyer=null;ui.price='';ui.err='';save();renderCard();}
+bindSearch(document.getElementById('q'),document.getElementById('qlist'),pick);
+document.getElementById('rand').addEventListener('click',()=>{
+  const pool=all().filter(p=>!saleOf(p.id)&&p.id!==state.current&&(!state.randRole||p.role===state.randRole));
+  if(!pool.length)return;pick(pool[Math.floor(Math.random()*pool.length)]);
+});
+document.getElementById('randroles').addEventListener('click',e=>{const b=e.target.closest('[data-rr]');if(!b)return;state.randRole=b.dataset.rr;save();renderAsta()});
+document.getElementById('tab-asta').addEventListener('input',e=>{if(e.target.id==='price')ui.price=e.target.value});
+document.getElementById('tab-asta').addEventListener('keydown',e=>{if(e.target.id==='price'&&e.key==='Enter'){e.preventDefault();register()}});
+document.getElementById('tab-asta').addEventListener('click',e=>{
+  const b=e.target.closest('[data-buyer]');if(b){ui.buyer=+b.dataset.buyer;ui.err='';renderCard();const pr=document.getElementById('price');if(pr)pr.focus();return}
+  if(e.target.closest('#register')){register();return}
+  if(e.target.closest('#skip')){state.current=null;ui.buyer=null;ui.price='';ui.err='';save();renderCard();document.getElementById('q').focus();return}
+  const u=e.target.closest('[data-undo]');if(u){state.sales=state.sales.filter(s=>String(s.t)!==u.dataset.undo);save();renderAsta();return}
+  const pk=e.target.closest('[data-pick]');if(pk){const p=getP(pk.dataset.pick);if(p)pick(p);return}
+  if(e.target.closest('#reset')){
+    if(ui.confirmReset){state.sales=[];state.current=null;ui.confirmReset=false;save();renderAsta()}
+    else{ui.confirmReset=true;renderLog();setTimeout(()=>{if(ui.confirmReset){ui.confirmReset=false;renderLog()}},4000)}
+  }
+});
+function register(){
+  const p=getP(state.current);if(!p)return;
+  const price=Math.round(Number(ui.price||document.getElementById('price')?.placeholder));
+  const tm=teams();
+  if(ui.buyer===null){ui.err='Scegli chi ha preso il giocatore.';renderCard();return}
+  if(!(price>=1)){ui.err='Inserisci un prezzo di almeno 1 credito.';renderCard();return}
+  const need=Number(state.config.rosa[p.role])||0;
+  if(count(ui.buyer,p.role)>=need){ui.err=`${tm[ui.buyer]} ha già tutti i ${ROLE_NAME[p.role].toLowerCase()}.`;renderCard();return}
+  if(price>maxBid(ui.buyer)){ui.err=`${tm[ui.buyer]} può offrire al massimo ${maxBid(ui.buyer)} cr.`;renderCard();return}
+  state.sales.push({pid:p.id,team:ui.buyer,price,t:Date.now()});
+  state.current=null;ui.buyer=null;ui.price='';ui.err='';save();renderAsta();
+  document.getElementById('q').focus();
+}
+
+setTab(state.tab||'lega');
+</script>
+
+</body>
+</html>
