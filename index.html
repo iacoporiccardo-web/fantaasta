@@ -164,12 +164,16 @@ tr:last-child td{border-bottom:0}
 .season{display:flex;flex-direction:column;gap:8px}
 .seasonhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:1px 6px}
-.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
 .kv div{background:var(--bg);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;min-width:0}
 .kv span{font-size:.76rem;color:var(--muted);font-weight:600;white-space:nowrap}
 .kv b{font:700 1.25rem/1.1 var(--f-display)}
 .comment{font-size:.92rem}
 .rivals{display:flex;flex-direction:column;gap:3px}
+.why{font-size:.88rem}
+.why summary{cursor:pointer;color:var(--accent);font-weight:600}
+.why ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.tagrow{display:flex;flex-direction:column;gap:6px}
 .tstats{flex:1;min-width:0;color:var(--muted);font-size:.85rem}
 @media (max-width:520px){.cardgrid{grid-template-columns:minmax(0,1fr)}.pitchbox{max-width:300px}}
 .pitchbox{display:flex;flex-direction:column;gap:4px}
@@ -429,7 +433,7 @@ const DEFAULT={
     nomi:['Tu','Avversario 2','Avversario 3','Avversario 4','Avversario 5','Avversario 6','Avversario 7','Avversario 8'],
     rosa:{P:3,D:8,C:8,A:6},mantra:{portieri:3,maxRosa:25},modulo:'3-4-3',plan:{P:7,D:16,C:29,A:48}},
   targets:[{id:'svilar-roma',slot:1},{id:'malen-roma',slot:1}],
-  sales:[],custom:[],current:'pessina-monza',randRole:'',timer:{acc:0,start:null}
+  sales:[],custom:[],tags:{},current:'pessina-monza',randRole:'',timer:{acc:0,start:null}
 };
 let state=load();
 const ui={buyer:null,price:'',err:'',confirmReset:false};
@@ -475,16 +479,79 @@ function adaptiveBudget(r){
   ROLES.forEach(k=>{const need=macroNeed(k),left=need-count(0,k);w[k]=left>0&&need>0?(Number(state.config.plan[k])||0)*left/need:0;tot+=w[k]});
   return tot>0?Math.round(credits(0)*w[r]/tot):0;
 }
-function ratios(filter){return state.sales.map(s=>({s,p:getP(s.pid)})).filter(x=>x.p&&filter(x.p)).map(x=>Math.min(3,Math.max(.3,x.s.price/Math.max(1,x.p.v*scale()))))}
+function ratios(filter){return state.sales.map(s=>({s,p:getP(s.pid)})).filter(x=>x.p&&filter(x.p)&&(x.s.exp||0)>=3).map(x=>Math.min(3,Math.max(.3,x.s.price/x.s.exp)))}
 function trend(r){
   const rr=ratios(p=>p.role===r),g=ratios(()=>true),avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
-  if(rr.length){const w=rr.length/(rr.length+3);return 1+(avg(rr)-1)*w}
-  if(g.length){const w=g.length/(g.length+6);return 1+(avg(g)-1)*w}
+  if(rr.length){const w=rr.length/(rr.length+5);return 1+(avg(rr)-1)*w}
+  if(g.length){const w=g.length/(g.length+10);return 1+(avg(g)-1)*w}
   return 1;
 }
-function fairOf(p){return Math.max(1,Math.round(p.v*scale()*trend(p.role)))}
+function fairOf(p){return Math.max(1,Math.round(1+(val(p)-1)*inflation()*trend(p.role)))}
+function baseFair(p){return Math.max(1,1+(val(p)-1)*inflation())}
+/* ---------- Modello: proiezione 2026/27 e valore in crediti ----------
+   1) Proiezione: fantamedia pesata sulle ultime due stagioni (65/35 per presenze), corretta verso la media del ruolo
+      quando le presenze sono poche; presenze attese da storico e titolarità; correzioni per rigori e sensazioni.
+   2) Valore: punti sopra il rimpiazzo (FM attesa − FM del rimpiazzo) × presenze attese. I crediti "liberi" della lega
+      (crediti totali meno 1 cr per ogni posto) si dividono tra i ruoli secondo le quote di mercato e, nel ruolo, in
+      proporzione al valore sopra il rimpiazzo. Così la somma dei prezzi attesi rispetta i crediti reali in circolo.
+      Il valore finale unisce per il 60% i numeri e per il 40% il mercato (quotazione di partenza; con dati reali: prezzi mediani pagati nelle aste).
+   3) Inflazione live: crediti liberi rimasti ÷ valore dei giocatori ancora da comprare. */
+const MARKET_SHARE={P:.08,D:.15,C:.27,A:.50};
+/* Peso dei numeri (proiezione) rispetto al mercato (quotazione / prezzi pagati nelle aste reali) */
+const WEIGHT_NUM=.6;
+const REP_PER_TEAM={P:2,D:6,C:6,A:4.5};
+const TAGS={convince:{l:'Mi convince',fm:.12,pres:0},crescita:{l:'In crescita',fm:.2,pres:.05},rigori:{l:'Nuovo rigorista',fm:.2,pres:0},ballottaggio:{l:'Ballottaggio',fm:0,pres:-.2},infortunio:{l:'Infortunato',fm:0,pres:-.35},dubbio:{l:'Non mi convince',fm:-.15,pres:-.05}};
+function history(p){
+  const s2=season(p);if(!s2)return[];
+  const j=h01(p.id+'#24')-.5,pres1=Math.max(0,Math.min(38,Math.round(s2.pres+j*9))),fm1=Math.round((p.fm+j*.5)*100)/100;
+  return[{stag:'2024/25',pres:pres1,fm:fm1},{stag:'2025/26',pres:s2.pres,fm:p.fm}];
+}
+let _roleMean=null;
+function roleMean(r){if(!_roleMean){_roleMean={};ROLES.forEach(k=>{const a=PLAYERS.filter(q=>q.role===k&&q.tit>=50);_roleMean[k]=a.reduce((t,q)=>t+q.fm,0)/a.length})}return _roleMean[r]}
+function projRaw(p){
+  const tags=(state.tags&&state.tags[p.id])||[],adj=[];
+  if(p.custom){return{fm:p.role==='P'?4.8:5.9,pres:15,adj:[{l:'Giocatore aggiunto a mano: proiezione prudente',v:''}],h:[]}}
+  const h=history(p),[a,b]=h,W=.35*a.pres+.65*b.pres,m=roleMean(p.role);
+  const wfm=W?(.35*a.pres*a.fm+.65*b.pres*b.fm)/W:m,K=8;
+  let fm=(W*wfm+K*m)/(W+K),pres=.25*a.pres+.55*b.pres+.2*38*p.tit/100;
+  adj.push({l:`Media pesata ${a.stag} (${a.fm.toFixed(2)}) e ${b.stag} (${b.fm.toFixed(2)})`,v:wfm.toFixed(2)});
+  if(Math.abs(fm-wfm)>=.02)adj.push({l:`Correzione verso la media del ruolo (${m.toFixed(2)}): poche presenze pesano meno`,v:(fm-wfm>0?'+':'')+(fm-wfm).toFixed(2)});
+  if(p.rig&&!tags.includes('rigori')){fm+=.08;adj.push({l:'Rigorista',v:'+0.08'})}
+  tags.forEach(t=>{const T=TAGS[t];if(!T)return;fm+=T.fm;pres*=1+T.pres;adj.push({l:'Tua sensazione: '+T.l,v:[T.fm?(T.fm>0?'+':'')+T.fm.toFixed(2)+' FM':'',T.pres?(T.pres>0?'+':'')+Math.round(T.pres*100)+'% presenze':''].filter(Boolean).join(', ')})});
+  return{fm,pres:Math.max(0,Math.min(38,pres)),adj,h};
+}
+let _model=null,_modelKey='';
+function model(){
+  const key=JSON.stringify([n(),state.config.budget,minSlots(),state.tags||{},state.custom.length]);
+  if(_model&&_modelKey===key)return _model;
+  const M={v:{},proj:{},rep:{},vorp:{},share:{}},free=Math.max(0,n()*(state.config.budget-minSlots()));
+  ROLES.forEach(r=>{
+    const ps=all().filter(q=>q.role===r);
+    ps.forEach(q=>{M.proj[q.id]=projRaw(q)});
+    const ranked=ps.filter(q=>!q.custom).map(q=>M.proj[q.id].fm).sort((x,y)=>y-x);
+    const rep=Math.max(ranked[Math.min(ranked.length-1,Math.round(n()*REP_PER_TEAM[r]))]??ranked[ranked.length-1],roleMean(r)-.22);/* con la lista di esempio ridotta il rimpiazzo non scende sotto la media del ruolo */
+    M.rep[r]=rep;let W=0;
+    ps.forEach(q=>{const pr=M.proj[q.id],vo=q.custom?0:Math.max(0,pr.fm-rep)*pr.pres;M.vorp[q.id]=vo;W+=Math.pow(vo,.9)});
+    const pool=free*MARKET_SHARE[r],Q=ps.reduce((t,q)=>t+(q.custom?0:Math.max(0,q.v-1)),0);
+    ps.forEach(q=>{const sv=W>0?Math.pow(M.vorp[q.id],.9)/W:0,sm=Q>0&&!q.custom?Math.max(0,q.v-1)/Q:0;
+      M.share[q.id]={num:sv,mkt:sm};M.v[q.id]=1+pool*(WEIGHT_NUM*sv+(1-WEIGHT_NUM)*sm)});
+  });
+  _model=M;_modelKey=key;return M;
+}
+function val(p){return model().v[p.id]||1}
+function proj(p){return model().proj[p.id]||projRaw(p)}
+let _infl=null,_inflKey='';
+function inflation(){
+  const key=_modelKey+'|'+state.sales.length+'|'+(state.sales.length?state.sales[state.sales.length-1].t:0)+'|'+n();
+  model();if(_infl!==null&&_inflKey===key)return _infl;
+  let money=0,slots=0;teams().forEach((nm,i)=>{money+=Math.max(0,credits(i)-slotsLeft(i));slots+=slotsLeft(i)});
+  const rest=all().filter(q=>!saleOf(q.id)).map(val).sort((x,y)=>y-x).slice(0,slots);
+  const V=rest.reduce((t,x)=>t+(x-1),0);
+  _infl=V>0?Math.min(2.5,Math.max(.4,money/V)):1;_inflKey=key;return _infl;
+}
+
 /* Slot suggerito: posizione nella classifica del ruolo divisa per il numero di partecipanti */
-function suggestedSlot(p){const ranked=all().filter(q=>q.role===p.role&&!q.custom).sort((a,b)=>b.v-a.v);const i=ranked.findIndex(q=>q.id===p.id);return i<0?4:Math.min(4,Math.floor(i/n())+1)}
+function suggestedSlot(p){const ranked=all().filter(q=>q.role===p.role&&!q.custom).sort((a,b)=>val(b)-val(a));const i=ranked.findIndex(q=>q.id===p.id);return i<0?4:Math.min(4,Math.floor(i/n())+1)}
 function slotLabel(s){return s>=4?'4° slot o oltre':s+'° slot'}
 function mroles(p){return p.mantra&&p.mantra.length&&p.mantra[0]?p.mantra:[{P:'Por',D:'Dc',C:'C',A:'Pc'}[p.role]]}
 
@@ -546,7 +613,7 @@ function evaluate(p){
   }else{
     const st=starters(r),pool=[...mine.map(x=>x.p),p].sort((a,b)=>b.fm*b.tit-a.fm*a.tit),rank=pool.indexOf(p);
     const titMine=mine.filter(x=>x.p.tit>=70).length;
-    if(p.v<=8&&p.tit>=80&&(fill>=.6||roleLeft<=2)){f*=1.45;R.push(`Titolare sicuro a pochi crediti: con ${roleLeft} post${roleLeft===1?'o':'i'} da chiudere ${IN[r]} è l'ideale.`)}
+    if(fair<=Math.max(3,Math.round(c.budget*.02))&&p.tit>=80&&(fill>=.6||roleLeft<=2)){f*=1.45;R.push(`Titolare sicuro a pochi crediti: con ${roleLeft} post${roleLeft===1?'o':'i'} da chiudere ${IN[r]} è l'ideale.`)}
     else if(p.tit>=70&&rank<st){f*=1.08;
       const others=st-titMine-1;
       R.push(`Sarebbe il tuo ${rank+1}° ${ROLE_ONE[r]} titolare su ${st} del ${c.modulo}.`+(others>0?` Per gli altri ${others} ti resterebbero ${Math.max(0,roleBud-fair)} cr (circa ${Math.max(1,Math.round((roleBud-fair)/others))} a testa).`:''));
@@ -556,13 +623,21 @@ function evaluate(p){
     out.place=rank<st?`Titolare ${IN[r]} nel tuo ${c.modulo}.`:`${rank+1}° ${ROLE_ONE[r]} della tua rosa: riserva nel ${c.modulo}.`;
   }
   if(r==='P'&&mine.some(x=>x.p.team===p.team)){f*=1.1;R.push(`Completa la batteria di portieri del ${p.team}.`)}
-  const tier=all().filter(q=>q.role===r&&q.id!==p.id&&q.v>=p.v*.8&&q.v>=5);
+  const vp=val(p),tier=all().filter(q=>q.role===r&&q.id!==p.id&&val(q)>=vp*.8&&val(q)>=Math.max(3,c.budget*.01));
   if(tier.length>=3){const rem=tier.filter(q=>!saleOf(q.id)),gone=1-rem.length/tier.length;
     if(gone>=.5){f*=1+.25*gone;R.push(rem.length<=4?`Di questo livello restano solo ${rem.length?list(rem.map(q=>q.name)):'lui'}.`:`Restano ${rem.length} giocatori di questo livello su ${tier.length}: sta diventando raro.`)}}
   if(fill>=.7&&left>0&&cr/left>fair*1.5){f*=1.15;R.push(`Hai ${cr} cr per ${left} posti: puoi spingerti.`)}
   const pct=Math.round((tr-1)*100),own=ratios(q=>q.role===r).length>0,where=own?`${IN[r]}`:'finora';
   if(pct>=8)R.push(`Asta calda ${where}: prezzi +${pct}% sulle stime.`);
   else if(pct<=-8)R.push(`Asta fredda ${where}: si compra il ${Math.abs(pct)}% sotto stima.`);
+  const pp=proj(p),comps=similar(p,5).filter(q=>proj(q).fm>=pp.fm-.2&&q.id!==p.id);
+  if(comps.length&&fair>=3){
+    let dem=0;teams().forEach((nm,i)=>{if(i&&canBuy(i,r)&&maxBid(i)>1)dem+=Math.max(0,macroNeed(r)-count(i,r))});
+    const sup=all().filter(q=>q.role===r&&!saleOf(q.id)&&val(q)>=2).length,qq=Math.min(.85,Math.max(.05,dem/Math.max(1,sup))),P=1-Math.pow(qq,comps.length);
+    out.altP=P;
+    R.push(`Alternative simili ancora libere: ${comps.length} (${comps.slice(0,3).map(q=>q.name).join(', ')}). Probabilità che almeno una ti arrivi più avanti: ${Math.round(P*100)}%.`);
+    if(P<.35)f*=1.08;else if(P>.85)f*=.95;
+  }
   let max=Math.round(fair*f);
   const roleCap=Math.max(1,roleBud-Math.max(0,roleLeft-1));
   if(roleLeft>0&&max>roleCap){
@@ -578,13 +653,13 @@ function evaluate(p){
   return out;
 }
 function similar(p,k=3){
-  return all().filter(q=>q.role===p.role&&q.id!==p.id&&!saleOf(q.id)&&q.v>=2)
-    .map(q=>({q,d:Math.abs(q.v-p.v)/Math.max(p.v,5)+Math.abs(q.fm-p.fm)*.6+Math.abs(q.tit-p.tit)/200+(isMantra()&&!mroles(q).some(x=>mroles(p).includes(x))?.6:0)}))
+  return all().filter(q=>q.role===p.role&&q.id!==p.id&&!saleOf(q.id)&&val(q)>=2)
+    .map(q=>({q,d:Math.abs(val(q)-val(p))/Math.max(val(p),5)+Math.abs(proj(q).fm-proj(p).fm)*.6+Math.abs(q.tit-p.tit)/200+(isMantra()&&!mroles(q).some(x=>mroles(p).includes(x))?.6:0)}))
     .sort((a,b)=>a.d-b.d).slice(0,k).map(x=>x.q);
 }
 function pairings(p){
   const same=all().filter(q=>q.team===p.team&&q.role===p.role&&q.id!==p.id&&!saleOf(q.id));
-  if(p.role==='P'){const b=same.sort((a,b)=>a.v-b.v)[0];return b?{q:b,why:'secondo portiere dello stesso club: blindi la porta a poco'}:null}
+  if(p.role==='P'){const b=same.sort((a,b)=>val(a)-val(b))[0];return b?{q:b,why:'secondo portiere dello stesso club: blindi la porta a poco'}:null}
   const b=same.sort((a,b)=>b.tit-a.tit)[0];
   return b?{q:b,why:`copertura: se ${p.name} si ferma, gioca lui`}:null;
 }
@@ -610,7 +685,7 @@ function coach(){
   const open=ROLES.map(r=>({r,need:macroNeed(r),have:count(0,r)})).filter(x=>x.need-x.have>0).sort((a,b)=>(a.have/a.need)-(b.have/b.need)||(Number(c.plan[b.r])||0)-(Number(c.plan[a.r])||0));
   if(open.length){
     L.push(`Piano aggiornato: ${open.map(x=>`${REPARTO[x.r]} ${adaptiveBudget(x.r)} cr per ${x.need-x.have} post${x.need-x.have===1?'o':'i'}`).join(', ')}.`);
-    const w=open[0],best=all().filter(q=>q.role===w.r&&!saleOf(q.id)&&!q.custom).sort((a,b)=>b.v-a.v).slice(0,3);
+    const w=open[0],best=all().filter(q=>q.role===w.r&&!saleOf(q.id)&&!q.custom).sort((a,b)=>val(b)-val(a)).slice(0,3);
     const head=w.have===0?`${IL[w.r]} è ancora vuot${w.r==='P'||w.r==='D'?'a':'o'} (0/${w.need})`:`${REPARTO[w.r][0].toUpperCase()+REPARTO[w.r].slice(1)}: ${w.have}/${w.need}`;
     L.push(`<b>${head}</b>. Migliori ancora liberi: ${best.map(q=>`${esc(q.name)} ~${fairOf(q)} cr`).join(', ')||'nessuno in lista'}.`);
   }
@@ -674,7 +749,7 @@ function search(q){
   const s=norm(q).trim();if(!s)return[];
   return all().map(p=>{const nm=norm(p.name),words=nm.split(/[\s.\-]+/);
     let sc=99;if(nm.startsWith(s))sc=0;else if(words.some(w=>w.startsWith(s)))sc=1;else if(nm.includes(s))sc=2;else if(norm(p.team).startsWith(s))sc=3;
-    return{p,sc}}).filter(x=>x.sc<99).sort((a,b)=>a.sc-b.sc||b.p.v-a.p.v).slice(0,8).map(x=>x.p);
+    return{p,sc}}).filter(x=>x.sc<99).sort((a,b)=>a.sc-b.sc||val(b.p)-val(a.p)).slice(0,8).map(x=>x.p);
 }
 function bindSearch(input,listEl,onPick){
   let items=[],active=0;
@@ -831,6 +906,18 @@ function renderAsta(){
   document.getElementById('randroles').innerHTML=[['','Tutti'],...ROLES.map(r=>[r,r])].map(([v,l])=>`<button type="button" data-rr="${v}" aria-pressed="${state.randRole===v}">${l}</button>`).join('');
   renderCard();renderCoach();renderSide();renderLog();tick();
 }
+function projBlock(p){
+  const pr=proj(p),M=model(),inf=inflation(),tags=(state.tags&&state.tags[p.id])||[];
+  return `<div class="season"><div class="seasonhead"><span class="lab">Proiezione 2026/27</span></div>
+    <div class="kv"><div><span>FM attesa</span><b>${pr.fm.toFixed(2)}</b></div><div><span>Presenze attese</span><b>${Math.round(pr.pres)}</b></div><div><span>Valore base</span><b>${Math.round(val(p))} cr</b></div></div>
+    <details class="why"><summary>Come l'ho calcolato</summary><ul>
+      ${pr.adj.map(a=>`<li>${esc(a.l)}${a.v?` <b>${esc(a.v)}</b>`:''}</li>`).join('')}
+      ${p.custom?'':`<li>Rimpiazzo nel ruolo con ${n()} squadre: FM ${M.rep[p.role].toFixed(2)}. Punti sopra il rimpiazzo: <b>${Math.round(M.vorp[p.id])}</b></li><li>Valore: ${Math.round(WEIGHT_NUM*100)}% numeri, ${Math.round((1-WEIGHT_NUM)*100)}% mercato</li>`}
+      <li>Inflazione attuale della lega: <b>${inf>=1?'+':''}${Math.round((inf-1)*100)}%</b>${Math.abs(trend(p.role)-1)>=.01?`, trend ${IN[p.role]} ${trend(p.role)>=1?'+':''}${Math.round((trend(p.role)-1)*100)}%`:''}</li>
+    </ul></details>
+    <div class="tagrow"><span class="lab">Le tue sensazioni</span><div class="seg small" data-tags="${p.id}">${Object.entries(TAGS).map(([k,T])=>`<button type="button" data-tag="${k}" aria-pressed="${tags.includes(k)}">${T.l}</button>`).join('')}</div></div>
+  </div>`;
+}
 function seasonBlock(p){
   const st=season(p);
   const kv=st?(p.role==='P'?[['Presenze',st.pres],['Porte inviolate',st.cs],['Gol subiti',st.gs]]:[['Presenze',st.pres],['Gol',st.g],['Assist',st.a]]).concat([['Media voto',st.mv.toFixed(2)],['Fantamedia',p.fm.toFixed(2)],['Titolarità',p.tit+'%']]):[];
@@ -863,9 +950,10 @@ function renderCard(){
       <div class="pitchbox">${pitch(p)}<span class="small muted">${mroles(p).map(r=>`<b style="color:var(--ink)">${r}</b> ${MROLE_NAME[r]}`).join(' · ')}</span></div>
       <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
         ${seasonBlock(p)}
-        ${s?'':`<p class="place">${esc(ev.place||'')}</p>`}
       </div>
     </div>
+    ${projBlock(p)}
+    ${s?'':`<p class="place">${esc(ev.place||'')}</p>`}
     ${s?'':`<ul class="reasons">${ev.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
     <div class="rivals small">${ev.riv.in.length?`<p><b>Possono contendertelo:</b> ${ev.riv.in.map(t=>`${esc(t.nm)} <span class="muted">fino a ${t.mb}</span>`).join(', ')}.</p>`:'<p><b>Nessun avversario può arrivare al prezzo atteso.</b></p>'}
     ${ev.riv.low.length?`<p class="muted">Arrivano solo fino a: ${ev.riv.low.map(t=>`${esc(t.nm)} ${t.mb} cr`).join(', ')}.</p>`:''}
@@ -902,6 +990,7 @@ function renderSide(){
     ${tm.map((nm,i)=>i===0?'':`<tr><td>${esc(nm)}</td><td class="n">${credits(i)}</td>${ROLES.map(r=>`<td class="n">${count(i,r)}${isMantra()&&r!=='P'?'':'/'+roleLimit(r)}</td>`).join('')}<td class="n">${maxBid(i)}</td></tr>`).join('')}</tbody></table></div>`;
   const sold=state.sales.length;
   document.getElementById('trend').innerHTML=`<h3>Andamento dell'asta</h3>
+    <p><b>Inflazione: ${inflation()>=1?'+':''}${Math.round((inflation()-1)*100)}%</b> <span class="small muted">crediti liberi rimasti rispetto al valore dei giocatori ancora da comprare</span></p>
     <p class="small muted">${sold?`${sold} giocatori venduti su ${leagueSlots()} posti. Prezzi reali rispetto alle stime:`:'Ancora nessuna vendita: le stime partono dai valori di base e si correggono a ogni acquisto.'}</p>
     ${ROLES.map(r=>{const k=ratios(p=>p.role===r).length,pct=Math.round((trend(r)-1)*100),w=k?Math.min(50,Math.abs(pct)):0;
       const col=pct>=8?'var(--bad)':pct<=-8?'var(--ok)':'var(--muted)';
@@ -932,6 +1021,9 @@ asta.addEventListener('click',e=>{
   if(e.target.closest('#skip')){state.current=null;ui.buyer=null;ui.price='';ui.err='';save();renderCard();document.getElementById('q').focus();return}
   const u=e.target.closest('[data-undo]');if(u){state.sales=state.sales.filter(s=>String(s.t)!==u.dataset.undo);save();renderAsta();return}
   const pk=e.target.closest('[data-pick]');if(pk){const p=getP(pk.dataset.pick);if(p)pick(p);return}
+  const tg=e.target.closest('[data-tag]');if(tg){const id=tg.parentElement.dataset.tags,k=tg.dataset.tag;state.tags=state.tags||{};const a=state.tags[id]||[];
+    const opp={convince:'dubbio',dubbio:'convince'};let nx=a.includes(k)?a.filter(x=>x!==k):[...a.filter(x=>x!==opp[k]),k];
+    if(nx.length)state.tags[id]=nx;else delete state.tags[id];save();renderAsta();return}
   if(e.target.closest('#reset')){
     if(ui.confirmReset){state.sales=[];state.current=null;state.timer={acc:0,start:null};ui.confirmReset=false;save();renderAsta()}
     else{ui.confirmReset=true;renderLog();setTimeout(()=>{if(ui.confirmReset){ui.confirmReset=false;renderLog()}},4000)}
@@ -946,7 +1038,7 @@ function register(){
   if(!canBuy(ui.buyer,p.role)){ui.err=roster(ui.buyer).length>=capacity()?`${tm[ui.buyer]} ha la rosa al completo.`:`${tm[ui.buyer]} ha già tutti i ${ROLE_NAME[p.role].toLowerCase()}.`;renderCard();return}
   if(price>maxBid(ui.buyer)){ui.err=`${tm[ui.buyer]} può offrire al massimo ${maxBid(ui.buyer)} cr.`;renderCard();return}
   startClock();
-  state.sales.push({pid:p.id,team:ui.buyer,price,t:Date.now()});
+  state.sales.push({pid:p.id,team:ui.buyer,price,exp:Math.round(baseFair(p)),t:Date.now()});
   state.current=null;ui.buyer=null;ui.price='';ui.err='';save();renderAsta();
   document.getElementById('q').focus();
 }

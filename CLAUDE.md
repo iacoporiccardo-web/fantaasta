@@ -15,6 +15,17 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Asta live: cronometro con ritmo e fine stimata, mini campo con i ruoli del giocatore, pannello "Il punto della situazione" (ultimo acquisto, crediti per posto, piano ricalcolato, reparto da coprire, obiettivi persi, rivale più pericoloso).
 - Piano adattivo: i crediti rimasti si ridistribuiscono sui reparti ancora aperti (`adaptiveBudget`).
 
+## v0.4 (30/11) – motore
+- Proiezione 2026/27 (`projRaw`): FM pesata 2 stagioni (35/65 per presenze) con regressione alla media del ruolo (K=8), presenze attese da storico + titolarità, correzioni rigori e "sensazioni" dell'utente (`TAGS`, salvate in `state.tags`).
+- Valore (`model`): punti sopra il rimpiazzo (rimpiazzo = n×REP_PER_TEAM nel ruolo, minimo media ruolo −0,22) ; crediti liberi della lega divisi per ruolo con MARKET_SHARE e nel ruolo 60% numeri (VORP^0,9) + 40% mercato (quotazione `v`). Con dati reali il mercato = prezzi mediani nelle aste.
+- Inflazione live (`inflation`): crediti liberi rimasti ÷ valore dei giocatori ancora da comprare; trend per ruolo calcolato su prezzo pagato / prezzo atteso al momento della vendita (`sale.exp`).
+- Probabilità alternative: 1 − q^k con q = domanda avversari nel ruolo ÷ offerta rimasta.
+- ATTENZIONE: storico 2024/25 e 2025/26 generato (`season`, `history`), NON reale. Da sostituire con la fonte dati scelta.
+
+## Ricerca (30/11)
+- Concorrenti diretti: FantAllenatore (4,99 €/stagione, semaforo e piano, dettatura push-to-talk), Fantanalisi (gratis + pass 9,99 €, prezzi da ~2.500 aste reali), FantaBird Kea (4,90 € per asta, dentro la loro stanza d'asta online), Fantalgoritmo (bot WhatsApp), FantaData (modello ML, listone).
+- Differenziazione scelta da validare: ascolto continuo a mani libere per aste dal vivo + modello degli avversari dalle aste passate della lega.
+
 ## Prossimi passi
 1. Fonte dati reale con licenza adeguata (verificare uso commerciale).
 2. Vincoli di ruolo Mantra.
