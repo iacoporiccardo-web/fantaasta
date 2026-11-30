@@ -323,7 +323,7 @@ tr:last-child td{border-bottom:0}
       <p class="hint">Il primo sei tu. Rinomina gli altri come li chiamate nella lega.</p>
       <div class="names" id="names"></div>
     </div>
-    <div class="panel" id="datapanel"></div>
+    <div class="panel" id="datapanel" hidden></div>
     <div class="navrow"><button class="btn" data-go="strategia">Avanti: strategia</button></div>
   </section>
 
@@ -1087,9 +1087,13 @@ function advFromFile(p){
   if(!['tiri','tiri_in_porta_pct','xg','grandi_occasioni_sprecate','passaggi_chiave','dribbling_riusciti'].every(has)||h.g===undefined)return null;
   return{shots90:A.tiri/m,sotPct:A.tiri_in_porta_pct,xg90:A.xg/m,finish:Math.round((h.g-A.xg)*10)/10,bcm:A.grandi_occasioni_sprecate,key90:A.passaggi_chiave/m,drib90:A.dribbling_riusciti/m};
 }
+/* Pannello riservato a noi (si apre aggiungendo #admin all'indirizzo): serve a preparare i dati prima del lancio.
+   L'utente finale non lo vede: l'app uscirà con i dati già caricati. */
+function isAdmin(){return location.hash==='#admin'}
+window.addEventListener('hashchange',()=>{if(state.tab==='lega')renderLega()});
 function renderDataPanel(){
-  const el=document.getElementById('datapanel');if(!el)return;const ds=DATASET;
-  el.innerHTML=`<h3>Dati dei giocatori</h3>
+  const el=document.getElementById('datapanel');if(!el)return;el.hidden=!isAdmin();if(!isAdmin())return;const ds=DATASET;
+  el.innerHTML=`<h3>Dati dei giocatori · area riservata</h3>
     ${ds?`<p><b>${esc(ds.name)}</b> · ${ds.players.length} giocatori · stagioni ${ds.seasons.map(esc).join(', ')}${ds.withAdv?` · statistiche avanzate per ${ds.withAdv}`:''}${ds.players.some(p=>p.giud)?' · giudizi dei giornali':''}</p>
       ${ds.errs.length?`<p class="err">Righe scartate: ${ds.errs.length}. ${esc(ds.errs.slice(0,3).join('; '))}${ds.errs.length>3?'…':''}</p>`:''}
       ${ds.ignored.length?`<p class="hint">Colonne ignorate: ${ds.ignored.map(esc).join(', ')}.</p>`:''}

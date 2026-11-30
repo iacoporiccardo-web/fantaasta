@@ -38,7 +38,7 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 
 ## v0.7 (30/11) – dati da file
 - Formato standard CSV (una riga per giocatore e stagione), modello in `dati/modello-dati-giocatori.csv` (generato dai dati di esempio). Colonne in `COLS_REQ`, `COLS_OPT`, `COLS_ADV`, `COLS_TXT`.
-- Import dalla schermata Lega (`buildDataset`, `useDataset`), salvato nel browser; i calcoli usano lo storico del file (`p.hist`), le statistiche avanzate del file (`advFromFile`, profilo solo se ci sono tutte le colonne del ruolo) e il `giudizio_giornali` ("Dicono i giornali").
+- Import SOLO nell'area riservata (indirizzo con #admin, `isAdmin`): l'utente finale non carica nulla, l'app uscirà con i dati già pronti. `buildDataset`, `useDataset`, salvato nel browser; i calcoli usano lo storico del file (`p.hist`), le statistiche avanzate del file (`advFromFile`, profilo solo se ci sono tutte le colonne del ruolo) e il `giudizio_giornali` ("Dicono i giornali").
 - Strategia dati decisa: due strade in parallelo, entrambe nello stesso file: (1) dati oggettivi (licenza o raccolta propria di statistiche di base da più fonti, da validare con un legale), (2) sintesi nostra dei giudizi della stampa, solo da testate che non vietano l'analisi automatica.
 
 ## Decisioni UI (30/11)
