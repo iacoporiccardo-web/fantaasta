@@ -22,6 +22,12 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Probabilità alternative: 1 − q^k con q = domanda avversari nel ruolo ÷ offerta rimasta.
 - ATTENZIONE: storico 2024/25 e 2025/26 generato (`season`, `history`), NON reale. Da sostituire con la fonte dati scelta.
 
+## v0.5 (30/11) – feature distintiva: probabilità di vittoria
+- `winProbs(extra, excl)`: rose virtuali (comprati + posti vuoti riempiti col miglior libero alla portata dei crediti, `virtualRoster`/`phantom`), formazione migliore (`bestLineup`; la tua col tuo modulo), simulazione Monte Carlo di 38 giornate × 160 stagioni (`simulate`) con formato calendario / punti / F1. Seme fisso → differenze tra scenari stabili.
+- Barra "Probabilità di vincere la lega" in cima all'asta; nella scheda "Impatto sulla vittoria": delta se lo prendi tu, delta se lo prende il rivale più pericoloso, prezzo di pareggio ("conviene fino a"), prezzo di blocco ("per non regalarlo a X").
+- "Formazione ideale" sotto la rosa: migliori 11 nel tuo modulo con i buchi in rosso, panchina in ordine di importanza.
+- Decisione: niente asta condivisa (prodotto venduto al singolo, uso esclusivo); voce messa da parte (troppo rumore in asta).
+
 ## Ricerca (30/11)
 - Concorrenti diretti: FantAllenatore (4,99 €/stagione, semaforo e piano, dettatura push-to-talk), Fantanalisi (gratis + pass 9,99 €, prezzi da ~2.500 aste reali), FantaBird Kea (4,90 € per asta, dentro la loro stanza d'asta online), Fantalgoritmo (bot WhatsApp), FantaData (modello ML, listone).
 - Differenziazione scelta da validare: ascolto continuo a mani libere per aste dal vivo + modello degli avversari dalle aste passate della lega.

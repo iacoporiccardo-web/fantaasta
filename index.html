@@ -170,6 +170,27 @@ tr:last-child td{border-bottom:0}
 .kv b{font:700 1.25rem/1.1 var(--f-display)}
 .comment{font-size:.92rem}
 .rivals{display:flex;flex-direction:column;gap:3px}
+.winrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.wincell{flex:1 0 96px;background:var(--bg);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;min-width:96px}
+.wincell.me{background:var(--accent-soft);outline:1px solid var(--accent)}
+.wincell .wn{font-size:.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wincell .wp{font:700 1.6rem/1 var(--f-display)}
+.wincell.me .wp{color:var(--accent)}
+.wbar{height:4px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.wbar i{display:block;height:100%;background:var(--accent)}
+.impact{border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.imp-main{font-size:1.05rem}
+.imp-main b{font:700 1.3rem var(--f-display)}
+.up{color:var(--ok);font-weight:700}.down{color:var(--bad);font-weight:700}
+.block{font-weight:700;color:var(--bad)}
+.xipitch{background:var(--pitch);border-radius:8px;padding:10px 6px;display:flex;flex-direction:column;gap:8px}
+.xirow{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.xp{display:flex;flex-direction:column;align-items:center;background:var(--surface);border-radius:6px;padding:4px 6px;min-width:0;max-width:92px;flex:1 1 0;border-top:3px solid var(--line)}
+.xp b{font-size:.78rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.xp small{font-size:.7rem;color:var(--muted)}
+.xp.P{border-top-color:var(--rP)}.xp.D{border-top-color:var(--rD)}.xp.C{border-top-color:var(--rC)}.xp.A{border-top-color:var(--rA)}
+.xp.miss{background:transparent;border:1px dashed var(--bad);color:var(--bad)}
+.xp.miss small{color:var(--bad)}
 .why{font-size:.88rem}
 .why summary{cursor:pointer;color:var(--accent);font-weight:600}
 .why ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
@@ -320,6 +341,7 @@ tr:last-child td{border-bottom:0}
   </section>
 
   <section id="tab-asta" hidden>
+    <div class="panel" id="winbar"></div>
     <div class="live">
       <div class="live-main">
         <div class="panel">
@@ -343,6 +365,7 @@ tr:last-child td{border-bottom:0}
       </div>
       <aside class="live-side">
         <div class="panel" id="mine"></div>
+        <div class="panel" id="xi"></div>
         <div class="panel" id="others"></div>
         <div class="panel" id="trend"></div>
       </aside>
@@ -700,6 +723,136 @@ function coach(){
   return L.slice(0,6);
 }
 
+
+/* ---------- Probabilità di vincere la lega ----------
+   Per ogni squadra: rosa comprata + posti vuoti riempiti con il miglior giocatore ancora libero alla portata dei crediti
+   rimasti (diviso per ruolo con le quote di mercato). Si sceglie la formazione migliore (la tua usa il tuo modulo),
+   poi si giocano 38 giornate per N stagioni: ogni titolare gioca con probabilità presenze/38, altrimenti entra il primo
+   della panchina disponibile (max 5 cambi); voto ~ Normale(FM attesa, dev. per ruolo); gol a 66 punti, poi ogni 6.
+   Il formato (calendario, punti, Formula 1) decide la classifica. Stesso seme per tutti gli scenari, così le differenze
+   tra "lo prendo io" e "lo prende lui" non sono rumore. */
+const SD={P:1.0,D:1.2,C:1.4,A:1.9};
+const MACRO_MR={P:['Por'],D:['Dc','B','Dd','Ds'],C:['E','M','C'],A:['T','W','A','Pc']};
+const F1PTS=[25,18,15,12,10,8,6,4,2,1];
+function rng(seed){return function(){seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function unit(p){const pr=proj(p);return{id:p.id,role:p.role,mr:mroles(p),fm:pr.fm,pp:Math.min(.95,pr.pres/38),name:p.name}}
+function uScore(u){return u.fm*u.pp}
+function phantomTable(excl){
+  const T={};
+  ROLES.forEach(r=>{
+    const l=all().filter(q=>q.role===r&&!q.custom&&!saleOf(q.id)&&q.id!==excl).map(q=>({fair:fairOf(q),u:unit(q)})).sort((a,b)=>a.fair-b.fair);
+    let best=null;l.forEach(x=>{if(!best||uScore(x.u)>uScore(best))best=x.u;x.best=best});T[r]=l;
+  });
+  return T;
+}
+function phantom(T,r,c,k){
+  const l=T[r];let b=null;for(const x of l){if(x.fair<=c)b=x.best;else break}
+  const base=b||{fm:roleMean(r)-.5,pp:.55};
+  return{id:'ph-'+r+'-'+k,role:r,mr:MACRO_MR[r],fm:base.fm,pp:base.pp,name:'da comprare',phantom:true};
+}
+function virtualRoster(i,T,extra){
+  const units=roster(i).map(x=>unit(x.p));let cr=credits(i);
+  if(extra&&extra.team===i){units.push(unit(extra.p));cr-=extra.price}
+  const k={};let W=0;
+  ROLES.forEach(r=>{k[r]=Math.max(0,macroNeed(r)-units.filter(u=>u.role===r).length);W+=k[r]*MARKET_SHARE[r]});
+  ROLES.forEach(r=>{const c=W>0?Math.max(1,cr*MARKET_SHARE[r]/W):1;for(let j=0;j<k[r];j++)units.push(phantom(T,r,c,j))});
+  return units;
+}
+function lineup(units,modulo){
+  const sorted=units.slice().sort((a,b)=>uScore(b)-uScore(a)),used=new Set(),slots=[];
+  const por=sorted.find(u=>u.role==='P');slots.push({u:por||null,r:'P',pos:['Por']});if(por)used.add(por.id);
+  if(isMantra()){
+    const sc=SCHEMI[modulo]||schema(),order=sc.map((x,i)=>i).sort((a,b)=>sc[a].length-sc[b].length),res=new Array(sc.length).fill(null);
+    order.forEach(i=>{const u=sorted.find(q=>q.role!=='P'&&!used.has(q.id)&&q.mr.some(x=>sc[i].includes(x)));if(u){res[i]=u;used.add(u.id)}});
+    sc.forEach((pos,i)=>slots.push({u:res[i],r:MROLE_MACRO[pos[0]],pos}));
+  }else{
+    const parts=modulo.split('-').map(Number),need={D:parts[0],C:parts.slice(1,-1).reduce((a,b)=>a+b,0),A:parts[parts.length-1]};
+    ['D','C','A'].forEach(r=>{const l=sorted.filter(u=>u.role===r&&!used.has(u.id)).slice(0,need[r]);l.forEach(u=>used.add(u.id));
+      for(let j=0;j<need[r];j++)slots.push({u:l[j]||null,r,pos:MACRO_MR[r]})});
+  }
+  return{slots,bench:sorted.filter(u=>!used.has(u.id)),modulo};
+}
+function lineupValue(L){return L.slots.reduce((t,s)=>t+(s.u?uScore(s.u):0),0)}
+function bestLineup(units,isMe){
+  if(isMe)return lineup(units,state.config.modulo);
+  let best=null;MODULI[state.config.modalita].forEach(m=>{const L=lineup(units,m);if(!best||lineupValue(L)>lineupValue(best))best=L});return best;
+}
+function roundRobin(N){
+  const ids=[...Array(N).keys()];if(N%2)ids.push(-1);const M=ids.length,rounds=[];
+  for(let r=0;r<M-1;r++){const pr=[];for(let i=0;i<M/2;i++){const a=ids[i],b=ids[M-1-i];if(a>=0&&b>=0)pr.push([a,b])}rounds.push(pr);ids.splice(1,0,ids.pop())}
+  return rounds;
+}
+function goals(x){return x<66?0:Math.floor((x-66)/6)+1}
+function simulate(Ls,sims,seed){
+  const N=Ls.length,R=rng(seed),wins=new Array(N).fill(0),fmt=state.config.formato,sched=fmt==='calendario'?roundRobin(N):null,mantra=isMantra();
+  const gauss=()=>{let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*R())};
+  const elig=(b,s)=>s.r==='P'?b.role==='P':(mantra?b.mr.some(x=>s.pos.includes(x)):b.role===s.r);
+  const week=L=>{let sc=0,subs=0;const used=new Set();
+    for(const s of L.slots){if(!s.u)continue;
+      if(R()<s.u.pp){sc+=s.u.fm+SD[s.r]*gauss();continue}
+      if(subs>=5)continue;
+      for(const b of L.bench){if(used.has(b.id)||!elig(b,s))continue;if(R()<b.pp){sc+=b.fm+SD[b.role]*gauss();used.add(b.id);subs++;break}}}
+    return sc};
+  for(let s=0;s<sims;s++){
+    const pts=new Array(N).fill(0),tot=new Array(N).fill(0);
+    for(let g=0;g<38;g++){
+      const sc=Ls.map(week);sc.forEach((x,i)=>tot[i]+=x);
+      if(fmt==='calendario'){sched[g%sched.length].forEach(([a,b])=>{const ga=goals(sc[a]),gb=goals(sc[b]);if(ga>gb)pts[a]+=3;else if(gb>ga)pts[b]+=3;else{pts[a]++;pts[b]++}})}
+      else if(fmt==='f1'){sc.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]).forEach(([x,i],k)=>pts[i]+=F1PTS[k]||0)}
+    }
+    const fin=fmt==='punti'?tot:pts;let w=0;for(let i=1;i<N;i++)if(fin[i]>fin[w]||(fin[i]===fin[w]&&tot[i]>tot[w]))w=i;wins[w]++;
+  }
+  return wins.map(x=>x/sims);
+}
+const _win=new Map();let _pt=null,_ptKey='';
+function winProbs(extra,excl,sims=160){
+  const key=[_modelKey,state.sales.length,state.sales.length?state.sales[state.sales.length-1].t:0,state.config.formato,state.config.modulo,n(),excl||'',extra?extra.team+':'+extra.p.id+':'+extra.price:'',sims].join('|');
+  if(_win.has(key))return _win.get(key);
+  model();const tk=key.split('|').slice(0,7).join('|');if(!_pt||_ptKey!==tk){_pt=phantomTable(excl);_ptKey=tk}const T=_pt;
+  const Ls=teams().map((nm,i)=>bestLineup(virtualRoster(i,T,extra),i===0));
+  const res=simulate(Ls,sims,20261130);
+  if(_win.size>200)_win.clear();_win.set(key,res);return res;
+}
+function pct(x){return Math.round(x*100)+'%'}
+function renderWinbar(){
+  const el=document.getElementById('winbar');
+  const w=winProbs(null,null),tm=teams(),order=tm.map((nm,i)=>({nm,i,w:w[i]})).sort((a,b)=>b.w-a.w),mx=Math.max(...w,.01);
+  el.innerHTML=`<div class="callhead"><h3>Probabilità di vincere la lega</h3><span class="small muted">${state.sales.length?'aggiornata dopo ogni acquisto':'all\'inizio partite tutti alla pari'}</span></div>
+    <div class="winrow">${order.map(t=>`<div class="wincell${t.i===0?' me':''}"><span class="wn">${esc(t.nm)}</span><span class="wp">${pct(t.w)}</span><span class="wbar"><i style="width:${Math.round(t.w/mx*100)}%"></i></span></div>`).join('')}</div>`;
+}
+function renderImpact(pid,stage=1){
+  const box=document.getElementById('impact');if(!box||state.current!==pid)return;
+  const p=getP(pid);if(!p||saleOf(pid))return;
+  const ev=evaluate(p),tm=teams(),fair=ev.fair,base=winProbs(null,pid),cap=maxBid(0),canMe=ev.verdict!=='pieno'&&cap>=1;
+  const price=Math.min(fair,cap),me=canMe?winProbs({team:0,p,price},pid):null;
+  let worst=null;
+  ev.riv.in.slice(0,2).map(t=>tm.indexOf(t.nm)).filter(i=>i>0).forEach(i=>{const r=winProbs({team:i,p,price:fair},pid);const d=r[i]-base[i];if(!worst||d>worst.d)worst={i,d,from:base[i],to:r[i],myIf:r[0]}});
+  const search=target=>{let lo=0,hi=cap;if(winProbs({team:0,p,price:hi},pid)[0]>=target)return hi;
+    for(let k=0;k<7&&hi-lo>1;k++){const mid=Math.round((lo+hi)/2);if(mid<1)break;if(winProbs({team:0,p,price:mid},pid)[0]>=target)lo=mid;else hi=mid}return lo};
+  const L=[];
+  if(me){const d=Math.round((me[0]-base[0])*100);
+    L.push(`<p class="imp-main">Se lo prendi a ${price} cr: <b>${pct(base[0])} → ${pct(me[0])}</b> <span class="${d>=0?'up':'down'}">${d>=0?'+':''}${d} punt${Math.abs(d)===1?'o':'i'}</span></p>`)}
+  if(worst&&worst.d>0)L.push(`<p class="small">Se lo prende <b>${esc(tm[worst.i])}</b>: ${pct(worst.from)} → ${pct(worst.to)}${worst.myIf<base[0]?`, e tu scendi a ${pct(worst.myIf)}`:''}.</p>`);
+  if(stage===1){
+    box.innerHTML=`<span class="lab">Impatto sulla vittoria</span>${L.join('')||'<p class="small muted">Nessun impatto rilevante.</p>'}${me?'<p class="small muted">Calcolo fino a quanto conviene…</p>':''}`;
+    if(me)setTimeout(()=>renderImpact(pid,2),20);return;
+  }
+  const be=Math.max(search(base[0]),me&&me[0]>=base[0]?price:0);
+  L.push(be>=cap?`<p class="small">Migliora le tue probabilità a qualunque prezzo alla tua portata (fino a ${cap} cr).</p>`:be<1?'<p class="small">A nessun prezzo migliora le tue probabilità di vincere.</p>':`<p class="small">Conviene fino a <b>${be} cr</b>: oltre, la tua probabilità di vincere scende sotto quella di adesso.</p>`);
+  if(worst&&worst.d>=.03&&worst.myIf<base[0]){const bl=Math.max(search(worst.myIf),me&&me[0]>=worst.myIf?price:0);
+    if(bl>be)L.push(`<p class="block">Per non regalarlo a ${esc(tm[worst.i])} puoi spingerti fino a ${bl} cr: anche pagandolo così stai meglio che lasciandoglielo.</p>`)}
+  box.innerHTML=`<span class="lab">Impatto sulla vittoria</span>${L.join('')}`;
+}
+function renderXI(){
+  const el=document.getElementById('xi'),my=roster(0).map(x=>unit(x.p)),L=lineup(my,state.config.modulo);
+  const row=r=>L.slots.filter(s=>s.r===r).map(s=>s.u?`<span class="xp ${s.r}"><b>${esc(s.u.name)}</b><small>${s.u.fm.toFixed(2)}</small></span>`:`<span class="xp miss"><b>${isMantra()&&s.r!=='P'?posLabel(s.pos):s.r}</b><small>manca</small></span>`).join('');
+  const missing=L.slots.filter(s=>!s.u).length;
+  el.innerHTML=`<div class="callhead"><h3>Formazione ideale</h3><span class="small muted">${state.config.modulo}${missing?` · mancano ${missing} titolari`:' · completa'}</span></div>
+    <div class="xipitch">${['A','C','D','P'].map(r=>`<div class="xirow">${row(r)}</div>`).join('')}</div>
+    <div class="reparto"><div class="reparto-h">Panchina<span class="cnt">in ordine di importanza</span></div>
+    ${L.bench.length?L.bench.map((u,k)=>`<div class="slot"><span>${k+1}. <span class="chip ${u.role}" style="min-width:18px;height:18px;font-size:.7rem">${u.role}</span> ${esc(u.name)}</span><span class="muted">FM ${u.fm.toFixed(2)} · ${Math.round(u.pp*100)}%</span></div>`).join(''):'<p class="hint">Ancora nessuna riserva.</p>'}</div>`;
+}
+
 /* ---------- Campo ---------- */
 function pitch(p){
   const on=new Set(mroles(p)),X=x=>x+4,Y=y=>4+y*.64,L='var(--pitch-line)';
@@ -904,7 +1057,8 @@ setInterval(tick,1000);
 function renderAsta(){
   document.getElementById('rand').textContent=state.config.tipoAsta==='random'?'Estrai il prossimo':'Simula una chiamata';
   document.getElementById('randroles').innerHTML=[['','Tutti'],...ROLES.map(r=>[r,r])].map(([v,l])=>`<button type="button" data-rr="${v}" aria-pressed="${state.randRole===v}">${l}</button>`).join('');
-  renderCard();renderCoach();renderSide();renderLog();tick();
+  renderCard();renderCoach();renderSide();renderXI();renderLog();tick();
+  clearTimeout(window._wt);window._wt=setTimeout(()=>{renderWinbar();if(state.current)renderImpact(state.current)},30);
 }
 function projBlock(p){
   const pr=proj(p),M=model(),inf=inflation(),tags=(state.tags&&state.tags[p.id])||[];
@@ -945,7 +1099,8 @@ function renderCard(){
       <div class="num main"><span class="k">Offri fino a</span><span class="val">${ev.verdict==='pieno'?'—':ev.max}<small>${ev.verdict==='pieno'?'':'cr'}</small></span></div>
       <div class="num"><span class="k">Affare sotto</span><span class="val">${ev.deal}<small>cr</small></span></div>
       <div class="num"><span class="k">Prezzo atteso</span><span class="val">${ev.fair}<small>cr</small></span></div>
-    </div>`}
+    </div>
+    <div class="impact" id="impact"><span class="lab">Impatto sulla vittoria</span><p class="small muted">Simulo la stagione…</p></div>`}
     <div class="cardgrid">
       <div class="pitchbox">${pitch(p)}<span class="small muted">${mroles(p).map(r=>`<b style="color:var(--ink)">${r}</b> ${MROLE_NAME[r]}`).join(' · ')}</span></div>
       <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
@@ -1005,7 +1160,7 @@ function renderLog(){
   rb.textContent=ui.confirmReset?'Conferma: cancella acquisti e tempo':'Azzera asta';
   rb.className='btn sm '+(ui.confirmReset?'danger':'quiet');
 }
-function pick(p){state.current=p.id;ui.buyer=null;ui.price='';ui.err='';save();renderCard();}
+function pick(p){state.current=p.id;ui.buyer=null;ui.price='';ui.err='';save();renderCard();setTimeout(()=>renderImpact(p.id),30);}
 bindSearch(document.getElementById('q'),document.getElementById('qlist'),pick);
 document.getElementById('rand').addEventListener('click',()=>{
   const pool=all().filter(p=>!saleOf(p.id)&&p.id!==state.current&&(!state.randRole||p.role===state.randRole));
