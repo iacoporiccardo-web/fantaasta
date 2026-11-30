@@ -171,6 +171,11 @@ tr:last-child td{border-bottom:0}
 .comment{font-size:.92rem}
 .rivals{display:flex;flex-direction:column;gap:3px}
 .style{font-size:.95rem}
+.tag.real{background:var(--ok-bg);color:var(--ok)}
+.signals{display:flex;flex-wrap:wrap;gap:6px}
+.sig{font-size:.82rem;font-weight:600;border-radius:999px;padding:3px 10px}
+.sig.ok{background:var(--ok-bg);color:var(--ok)}
+.sig.warn{background:var(--warn-bg);color:var(--warn)}
 .stylechip{align-self:flex-start;margin-top:4px;background:var(--accent-soft);color:var(--ink);border-radius:6px;padding:3px 8px;font-size:.88rem}
 .more{border-top:1px solid var(--line);padding-top:10px}
 .more summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.92rem}
@@ -1295,7 +1300,26 @@ function projBlock(p){
     <div class="tagrow"><span class="lab">Le tue sensazioni</span><div class="seg small" data-tags="${p.id}">${Object.entries(TAGS).map(([k,T])=>`<button type="button" data-tag="${k}" aria-pressed="${tags.includes(k)}">${T.l}</button>`).join('')}</div></div>
   </div>`;
 }
+/* Prova con dati reali (30/11/2026): 5 giocatori, stagione 2026/27 dopo 13 giornate (fonte: fantacalcio.it),
+   sintesi di una frase scritta da noi sulle pagelle delle giornate 10-13 e 2-3 segnali brevi. */
+const REAL={
+  'svilar-roma':{stag:'2026/27 · 13 giornate',kv:[['Presenze',7],['Porte inviolate',4],['Gol subiti',4],['Media voto','6.43'],['Fantamedia','5.86'],['Giornate saltate',6]],label:'Portiere di una difesa blindata',
+    frase:'Affidabile quando c\'è, dietro una difesa che concede pochissimo.',segnali:[['Difesa blindata','ok'],['Fisico da monitorare','warn']]},
+  'dimarco-inter':{stag:'2026/27 · 13 giornate',kv:[['Presenze',13],['Gol',0],['Assist',2],['Media voto','6.17'],['Fantamedia','6.33'],['Da titolare',10]],label:'Esterno di spinta in ripresa',
+    frase:'Lontano dai numeri record dello scorso anno, ma tutti i giudizi dicono che sta crescendo.',segnali:[['In crescita','ok'],['Pochi bonus finora','warn']]},
+  'mctominay-napoli':{stag:'2026/27 · 13 giornate',kv:[['Presenze',10],['Gol',3],['Assist',0],['Media voto','6.05'],['Fantamedia','6.95'],['Giornate saltate',3]],label:'Incursore da gol',
+    frase:'Decisivo a tratti ma discontinuo: sembra pagare il doppio impegno con le coppe.',segnali:[['Gol da centrocampista','ok'],['Discontinuo','warn']]},
+  'lautaro-inter':{stag:'2026/27 · 13 giornate',kv:[['Presenze',6],['Gol',5],['Assist',0],['Media voto','6.75'],['Fantamedia','9.08'],['Giornate saltate',5]],label:'Finalizzatore',
+    frase:'Quando c\'è decide le partite, ma è stato fuori 5 giornate su 13.',segnali:[['Decisivo','ok'],['Fisico da monitorare','warn']]},
+  'malen-roma':{stag:'2026/27 · 13 giornate',kv:[['Presenze',12],['Gol',13],['Assist',3],['Media voto','6.88'],['Fantamedia','10.25'],['Rigori',0]],label:'Finalizzatore',
+    frase:'Capocannoniere: segna senza rigori e rimedia sempre ai propri errori.',segnali:[['In forma top','ok'],['Bonus senza rigori','ok'],['Uscito acciaccato col Monza','warn']]}
+};
 function seasonBlock(p){
+  const R=REAL[p.id];
+  if(R)return `<div class="season"><div class="seasonhead"><span class="lab">Stagione ${esc(R.stag)}</span><span class="tag real">dati reali</span></div>
+    <div class="kv">${R.kv.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+    <p class="comment">${esc(R.frase)}</p>
+    <div class="signals">${R.segnali.map(([t,c])=>`<span class="sig ${c}">${esc(t)}</span>`).join('')}</div></div>`;
   const st=season(p);
   const kv=st?(p.role==='P'?[['Presenze',st.pres],['Porte inviolate',st.cs],['Gol subiti',st.gs]]:[['Presenze',st.pres],['Gol',st.g],['Assist',st.a]]).concat([['Media voto',st.mv.toFixed(2)],['Fantamedia',p.fm.toFixed(2)],['Titolarità',p.tit+'%']]):[];
   const lab=p.hist?p.hist[p.hist.length-1].stag:'2025/26';
@@ -1317,7 +1341,7 @@ function renderCard(){
     <div class="ph">
       <div class="who"><h2><span class="chip ${p.role}">${p.role}</span>${esc(p.name)}</h2>
         <span class="muted">${esc(p.team)} · ${slotLabel(ss)}${p.custom?' · aggiunto da te':''}</span>
-        ${adv(p)?`<span class="stylechip"><b>${esc(playStyle(p))}</b> · indice qualità ${adv(p).idx}</span>`:''}</div>
+        ${REAL[p.id]?`<span class="stylechip"><b>${esc(REAL[p.id].label)}</b></span>`:adv(p)?`<span class="stylechip"><b>${esc(playStyle(p))}</b> · indice qualità ${adv(p).idx}</span>`:''}</div>
       ${s?'':`<span class="verdict v-${ev.verdict}">${vl}</span>`}
     </div>
     ${s?`<div class="sold-banner"><span>Venduto a <b>${esc(tm[s.team]||'?')}</b> per <b>${s.price} cr</b></span><button type="button" class="linkbtn" data-undo="${s.t}">Annulla vendita</button></div>`:`

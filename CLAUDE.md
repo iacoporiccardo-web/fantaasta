@@ -41,6 +41,10 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Import SOLO nell'area riservata (indirizzo con #admin, `isAdmin`): l'utente finale non carica nulla, l'app uscirà con i dati già pronti. `buildDataset`, `useDataset`, salvato nel browser; i calcoli usano lo storico del file (`p.hist`), le statistiche avanzate del file (`advFromFile`, profilo solo se ci sono tutte le colonne del ruolo) e il `giudizio_giornali` ("Dicono i giornali").
 - Strategia dati decisa: due strade in parallelo, entrambe nello stesso file: (1) dati oggettivi (licenza o raccolta propria di statistiche di base da più fonti, da validare con un legale), (2) sintesi nostra dei giudizi della stampa, solo da testate che non vietano l'analisi automatica.
 
+## Prova dati reali (30/11)
+- 5 giocatori (Svilar, Dimarco, McTominay, Lautaro, Malen) con dati 2026/27 dopo 13 giornate da fantacalcio.it e sintesi delle pagelle delle giornate 10-13 (oggetto `REAL`). Formato compatto deciso: UNA frase + 2-3 segnali brevi (verde/arancione), niente paragrafi.
+- Lezioni: dati oggettivi sparsi e incoerenti tra siti; lettura automatica delle pagelle con errori (voti doppi, giocatori mancanti) → serve script con controlli; ~1 pagina per squadra per giornata (~760 a stagione); servono 2-3 testate incrociate.
+
 ## Decisioni UI (30/11)
 - Non sommergere l'utente di statistiche: nella scheda in primo piano solo stile di gioco + indice qualità; il profilo tecnico completo sta in "Statistiche avanzate", chiuso, in fondo alla scheda.
 
