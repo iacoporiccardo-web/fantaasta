@@ -36,6 +36,11 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Statistiche avanzate presenti (contrasti, intercetti, respinte, duelli, passaggi e %, passaggi chiave, grandi occasioni, dribbling, tiri, tiri in porta, xG come add-on, parate, errori da gol). Mancano xA e tocchi.
 - Termini di servizio art. 6.3: uso "solo personale e non commerciale"; art. 6.2: vietati riproduzione, archiviazione e messa a disposizione a terzi senza consenso scritto; art. 2.3: le condizioni del singolo abbonamento prevalgono. => serve un accordo commerciale scritto prima di vendere. Piano gratuito: solo Danimarca e Scozia.
 
+## v0.7 (30/11) – dati da file
+- Formato standard CSV (una riga per giocatore e stagione), modello in `dati/modello-dati-giocatori.csv` (generato dai dati di esempio). Colonne in `COLS_REQ`, `COLS_OPT`, `COLS_ADV`, `COLS_TXT`.
+- Import dalla schermata Lega (`buildDataset`, `useDataset`), salvato nel browser; i calcoli usano lo storico del file (`p.hist`), le statistiche avanzate del file (`advFromFile`, profilo solo se ci sono tutte le colonne del ruolo) e il `giudizio_giornali` ("Dicono i giornali").
+- Strategia dati decisa: due strade in parallelo, entrambe nello stesso file: (1) dati oggettivi (licenza o raccolta propria di statistiche di base da più fonti, da validare con un legale), (2) sintesi nostra dei giudizi della stampa, solo da testate che non vietano l'analisi automatica.
+
 ## Decisioni UI (30/11)
 - Non sommergere l'utente di statistiche: nella scheda in primo piano solo stile di gioco + indice qualità; il profilo tecnico completo sta in "Statistiche avanzate", chiuso, in fondo alla scheda.
 

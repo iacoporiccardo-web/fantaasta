@@ -323,6 +323,7 @@ tr:last-child td{border-bottom:0}
       <p class="hint">Il primo sei tu. Rinomina gli altri come li chiamate nella lega.</p>
       <div class="names" id="names"></div>
     </div>
+    <div class="panel" id="datapanel"></div>
     <div class="navrow"><button class="btn" data-go="strategia">Avanti: strategia</button></div>
   </section>
 
@@ -460,7 +461,7 @@ function norm(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowe
 function slug(s){return norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function list(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1]}
-const PLAYERS=RAW.map(([name,team,role,mantra,v,fm,tit,rig])=>({id:slug(name+'-'+team),name,team,role,mantra:mantra.split(';'),v,fm,tit,rig:!!rig}));
+const SAMPLE=RAW.map(([name,team,role,mantra,v,fm,tit,rig])=>({id:slug(name+'-'+team),name,team,role,mantra:mantra.split(';'),v,fm,tit,rig:!!rig}));
 
 /* ---------- Stato ---------- */
 const DEFAULT={
@@ -487,6 +488,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 
 /* ---------- Regole della lega ---------- */
 const isMantra=()=>state.config.modalita==='mantra';
+let PLAYERS=SAMPLE;
 function all(){return PLAYERS.concat(state.custom)}
 let _map=null,_mapN=-1;
 function getP(id){if(!_map||_mapN!==state.custom.length){_map=new Map(all().map(p=>[p.id,p]));_mapN=state.custom.length}return _map.get(id)}
@@ -538,6 +540,7 @@ const WEIGHT_NUM=.6;
 const REP_PER_TEAM={P:2,D:6,C:6,A:4.5};
 const TAGS={convince:{l:'Mi convince',fm:.12,pres:0},crescita:{l:'In crescita',fm:.2,pres:.05},rigori:{l:'Nuovo rigorista',fm:.2,pres:0},ballottaggio:{l:'Ballottaggio',fm:0,pres:-.2},infortunio:{l:'Infortunato',fm:0,pres:-.35},dubbio:{l:'Non mi convince',fm:-.15,pres:-.05}};
 function history(p){
+  if(p.hist){const h=p.hist.slice(-2).map(x=>({stag:x.stag,pres:x.pres,fm:x.fm}));return h.length>1?h:[{stag:'',pres:0,fm:h[0].fm},h[0]]}
   const s2=season(p);if(!s2)return[];
   const j=h01(p.id+'#24')-.5,pres1=Math.max(0,Math.min(38,Math.round(s2.pres+j*9))),fm1=Math.round((p.fm+j*.5)*100)/100;
   return[{stag:'2024/25',pres:pres1,fm:fm1},{stag:'2025/26',pres:s2.pres,fm:p.fm}];
@@ -550,7 +553,7 @@ function projRaw(p){
   const h=history(p),[a,b]=h,W=.35*a.pres+.65*b.pres,m=roleMean(p.role);
   const wfm=W?(.35*a.pres*a.fm+.65*b.pres*b.fm)/W:m,K=8;
   let fm=(W*wfm+K*m)/(W+K),pres=.25*a.pres+.55*b.pres+.2*38*p.tit/100;
-  adj.push({l:`Media pesata ${a.stag} (${a.fm.toFixed(2)}) e ${b.stag} (${b.fm.toFixed(2)})`,v:wfm.toFixed(2)});
+  adj.push({l:a.pres?`Media pesata ${a.stag} (${a.fm.toFixed(2)}) e ${b.stag} (${b.fm.toFixed(2)})`:`Fantamedia ${b.stag}`,v:wfm.toFixed(2)});
   if(Math.abs(fm-wfm)>=.02)adj.push({l:`Correzione verso la media del ruolo (${m.toFixed(2)}), più forte se le presenze sono poche`,v:(fm-wfm>0?'+':'')+(fm-wfm).toFixed(2)});
   if(p.rig&&!tags.includes('rigori')){fm+=.08;adj.push({l:'Rigorista',v:'+0.08'})}
   const ad=adv(p);
@@ -575,9 +578,9 @@ function model(){
     const rep=Math.max(ranked[Math.min(ranked.length-1,Math.round(n()*REP_PER_TEAM[r]))]??ranked[ranked.length-1],roleMean(r)-.22);/* con la lista di esempio ridotta il rimpiazzo non scende sotto la media del ruolo */
     M.rep[r]=rep;let W=0;
     ps.forEach(q=>{const pr=M.proj[q.id],vo=q.custom?0:Math.max(0,pr.fm-rep)*pr.pres;M.vorp[q.id]=vo;W+=Math.pow(vo,.9)});
-    const pool=free*MARKET_SHARE[r],Q=ps.reduce((t,q)=>t+(q.custom?0:Math.max(0,q.v-1)),0);
+    const pool=free*MARKET_SHARE[r],Q=ps.reduce((t,q)=>t+(q.custom?0:Math.max(0,q.v-1)),0),wn=Q>0?WEIGHT_NUM:1;
     ps.forEach(q=>{const sv=W>0?Math.pow(M.vorp[q.id],.9)/W:0,sm=Q>0&&!q.custom?Math.max(0,q.v-1)/Q:0;
-      M.share[q.id]={num:sv,mkt:sm};M.v[q.id]=1+pool*(WEIGHT_NUM*sv+(1-WEIGHT_NUM)*sm)});
+      M.share[q.id]={num:sv,mkt:sm};M.v[q.id]=1+pool*(wn*sv+(1-wn)*sm)});
   });
   _model=M;_modelKey=key;return M;
 }
@@ -920,6 +923,8 @@ function h01(t){let h=2166136261;for(const ch of t){h^=ch.charCodeAt(0);h=Math.i
 function cap(t){return t[0].toUpperCase()+t.slice(1)}
 function season(p){
   if(p.custom)return null;
+  if(p.hist){const h=p.hist[p.hist.length-1],mv=h.mv??(p.role==='P'?6+(p.fm-5)*.5:6+(p.fm-6.1)*.3);
+    return p.role==='P'?{pres:h.pres,gs:h.gs??0,cs:h.cs??0,mv,real:true}:{pres:h.pres,g:h.g??0,a:h.a??0,mv,real:true}}
   const j=h01(p.id)-.5,pres=Math.max(0,Math.min(38,Math.round(38*p.tit/100*.92+j*5)));
   if(p.role==='P'){return{pres,gs:Math.max(0,Math.round(pres*(1.55-(p.fm-4.6)*.75)+j*3)),cs:Math.max(0,Math.round(pres*(.18+(p.fm-4.6)*.22)+j*2)),mv:6+(p.fm-5)*.5}}
   const k={A:[.33,.1,5.9],C:[.18,.22,5.8],D:[.08,.18,5.8]}[p.role],ex=Math.max(0,p.fm-k[2]);
@@ -952,6 +957,7 @@ const ADV={
 };
 const PER_SEASON=new Set(['bcc','bcm','err','finish','csPct','savePct','passPct','duelPct','sotPct']);
 function advRaw(p){
+  if(p.hist)return advFromFile(p);
   const st=season(p);if(!st)return null;
   const r=p.role,mr=mroles(p),q=Math.max(0,Math.min(1,(p.fm-roleMean(r)+.6)/1.4)),J=k=>h01(p.id+'~'+k)-.5,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
   if(r==='P'){const s90=2.2+J('s')*1.2+(1-q)*.6;return{savePct:cl(62+q*14+J('sp')*6,50,85),saves90:s90,savesBox90:s90*(.55+J('b')*.1),csPct:cl(15+q*25+J('cs')*8,5,50),passPct:cl(62+J('pp')*20+q*8,45,92),err:Math.max(0,Math.round(1.5-q*1.2+J('e')*2))}}
@@ -997,12 +1003,107 @@ function advComment(p){
 }
 function advBlock(p){
   const a=adv(p);if(!a)return'';const RN={P:'portieri',D:'difensori',C:'centrocampisti',A:'attaccanti'}[p.role];
-  return `<div class="season"><div class="seasonhead"><span class="lab">Profilo tecnico 2025/26</span><span class="tag">dati di esempio</span></div>
+  return `<div class="season"><div class="seasonhead"><span class="lab">Profilo tecnico ${esc(p.hist?p.hist[p.hist.length-1].stag:'2025/26')}</span>${isSample()?'<span class="tag">dati di esempio</span>':''}</div>
     <p class="small muted">Indice qualità ${a.idx}/100: ${a.rank[0]}° su ${a.rank[1]} ${RN}.</p>
     <div class="metrics">${ADV[p.role].map(([k,l,f])=>{const pc=a.pct[k];const col=pc>=70?'var(--ok)':pc<=30?'var(--bad)':'var(--muted)';
       return `<div class="mt"><span class="ml">${l}${PER_SEASON.has(k)?'':' <small>/90\'</small>'}</span><b>${fmtAdv(a.raw[k],f)}</b><span class="mb"><i style="width:${pc}%;background:${col}"></i></span><span class="mp" style="color:${col}">${pc}°</span></div>`}).join('')}</div>
     <p class="comment">${esc(advComment(p))}</p>
     <p class="small muted">Il numero a destra è il percentile: 80° significa meglio dell'80% dei ${RN}.</p></div>`;
+}
+
+
+/* ---------- Dati dei giocatori: file standard (CSV) ----------
+   Una riga per giocatore e per stagione. Obbligatorie: nome, squadra, ruolo (P/D/C/A), stagione, presenze, fantamedia.
+   Facoltative: ruoli_mantra, quotazione, titolarita, rigorista, minuti, gol, assist, ammonizioni, espulsioni,
+   rigori_segnati, rigori_sbagliati, gol_subiti, porte_inviolate, rigori_parati, media_voto, statistiche avanzate
+   (vedi COLS_ADV) e giudizio_giornali (testo libero, la sintesi scritta da noi). */
+const COLS_REQ=['nome','squadra','ruolo','stagione','presenze','fantamedia'];
+const COLS_OPT=['ruoli_mantra','quotazione','titolarita','rigorista','minuti','gol','assist','ammonizioni','espulsioni','rigori_segnati','rigori_sbagliati','gol_subiti','porte_inviolate','rigori_parati','media_voto'];
+const COLS_ADV=['contrasti','intercetti','respinte','duelli_vinti_pct','duelli_aerei_vinti','passaggi','passaggi_precisi_pct','passaggi_chiave','grandi_occasioni_create','grandi_occasioni_sprecate','dribbling_riusciti','tiri','tiri_in_porta_pct','xg','parate','parate_in_area','errori_gol'];
+const COLS_TXT=['giudizio_giornali'];
+const DKEY='fantaasta-dati-v1';
+let DATASET=null;
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');const first=text.split(/\r?\n/)[0]||'',d=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':(first.includes('\t')?'\t':',');
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+    else if(ch==='"')q=true;else if(ch===d){row.push(cell);cell=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}else cell+=ch}
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows.filter(r=>r.some(c=>c.trim()!==''));
+}
+function headerKey(h){return norm(h).trim().replace(/%/g,'pct').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')}
+function num(v){if(v===undefined||v===null)return undefined;const s=String(v).trim().replace(/\s/g,'');if(s==='')return undefined;const x=Number(/^-?\d+,\d+$/.test(s)?s.replace(',','.'):s.replace(/,(?=\d{3}\b)/g,''));return isFinite(x)?x:undefined}
+function buildDataset(text,fileName){
+  const rows=parseCSV(text);if(rows.length<2)throw new Error('Il file è vuoto o ha solo l\'intestazione.');
+  const H=rows[0].map(headerKey),miss=COLS_REQ.filter(c=>!H.includes(c));
+  if(miss.length)throw new Error('Mancano le colonne obbligatorie: '+miss.join(', ')+'.');
+  const known=new Set([...COLS_REQ,...COLS_OPT,...COLS_ADV,...COLS_TXT]),ignored=H.filter(h=>h&&!known.has(h));
+  const by=new Map(),errs=[];
+  rows.slice(1).forEach((r,ix)=>{const o={};H.forEach((h,k)=>o[h]=(r[k]??'').trim());
+    const ruolo=o.ruolo.toUpperCase().slice(0,1);if(!o.nome||!ROLES.includes(ruolo)){errs.push(`riga ${ix+2}: nome o ruolo non valido`);return}
+    const pres=num(o.presenze),fm=num(o.fantamedia);if(pres===undefined||fm===undefined){errs.push(`riga ${ix+2}: presenze o fantamedia mancanti`);return}
+    const s={stag:o.stagione,team:o.squadra,pres,fm,min:num(o.minuti),g:num(o.gol),a:num(o.assist),amm:num(o.ammonizioni),esp:num(o.espulsioni),rs:num(o.rigori_segnati),rsb:num(o.rigori_sbagliati),gs:num(o.gol_subiti),cs:num(o.porte_inviolate),rp:num(o.rigori_parati),mv:num(o.media_voto),adv:{}};
+    COLS_ADV.forEach(c=>{const v=num(o[c]);if(v!==undefined)s.adv[c]=v});
+    const k=norm(o.nome);if(!by.has(k))by.set(k,{name:o.nome,role:ruolo,rows:[],mantra:'',v:undefined,tit:undefined,rig:undefined,giud:''});
+    const P=by.get(k);P.rows.push(s);P.role=ruolo;if(o.ruoli_mantra)P.mantra=o.ruoli_mantra;
+    const v=num(o.quotazione);if(v!==undefined)P.v=v;const t=num(o.titolarita);if(t!==undefined)P.tit=t;
+    if(o.rigorista)P.rig=/^(s|si|sì|x|1|y|yes|true)$/i.test(o.rigorista);if(o.giudizio_giornali)P.giud=o.giudizio_giornali});
+  const players=[...by.values()].map(P=>{P.rows.sort((a,b)=>String(a.stag).localeCompare(String(b.stag)));const last=P.rows[P.rows.length-1];
+    const mr=P.mantra?P.mantra.split(/[;\/\s,]+/).map(x=>x.trim()).filter(x=>MROLES.includes(x)):[];
+    return{id:slug(P.name+'-'+last.team),name:P.name,team:last.team,role:P.role,mantra:mr.length?mr:[''],v:P.v??1,fm:last.fm,
+      tit:P.tit??Math.round(Math.min(100,last.pres/38*100)),rig:P.rig??(((last.rs||0)+(last.rsb||0))>=2),hist:P.rows,giud:P.giud}});
+  const seasons=[...new Set(players.flatMap(p=>p.hist.map(h=>h.stag)))].sort();
+  const withAdv=players.filter(p=>Object.keys(p.hist[p.hist.length-1].adv).length).length;
+  return{name:fileName||'file',players,seasons,errs,ignored,withAdv,hasQuot:players.some(p=>p.v>1)};
+}
+function resetCaches(){_roleMean=null;_adv=null;_model=null;_modelKey='';_map=null;_mapN=-1;_infl=null;_inflKey='';_pt=null;_ptKey='';_win.clear()}
+function useDataset(ds){DATASET=ds;PLAYERS=ds?ds.players:SAMPLE;resetCaches()}
+function loadDataset(){try{const t=localStorage.getItem(DKEY);if(t){const o=JSON.parse(t);useDataset(buildDataset(o.text,o.name))}}catch(e){}}
+function saveDataset(text,name){try{if(text)localStorage.setItem(DKEY,JSON.stringify({text,name}));else localStorage.removeItem(DKEY)}catch(e){}}
+function isSample(){return !DATASET}
+/* Modello del file, costruito dai dati di esempio: due stagioni per giocatore con tutte le colonne. */
+function templateCSV(){
+  const cols=[...COLS_REQ,...COLS_OPT,...COLS_ADV,...COLS_TXT],out=[cols.join(';')],f=x=>x===undefined||x===''?'':String(typeof x==='number'?Math.round(x*100)/100:x).replace('.',',');
+  SAMPLE.forEach(p=>{const h=history(p),st=season(p),a=advRaw(p);
+    h.forEach((s,i)=>{const last=i===h.length-1,o={nome:p.name,squadra:p.team,ruolo:p.role,stagione:s.stag,presenze:s.pres,fantamedia:s.fm,ruoli_mantra:mroles(p).join('/'),quotazione:p.v,titolarita:last?p.tit:'',rigorista:p.rig?'si':'no'};
+      if(last&&st){o.minuti=st.pres*80;o.media_voto=st.mv;if(p.role==='P'){o.gol_subiti=st.gs;o.porte_inviolate=st.cs}else{o.gol=st.g;o.assist=st.a}
+        if(a){const m=o.minuti/90;if(p.role==='P'){o.parate=Math.round(a.saves90*m);o.parate_in_area=Math.round(a.savesBox90*m);o.passaggi_precisi_pct=a.passPct;o.errori_gol=a.err}
+          if(p.role==='D'){o.contrasti=Math.round(a.defAct90*m*.55);o.intercetti=Math.round(a.defAct90*m*.45);o.respinte=Math.round(a.clear90*m);o.duelli_aerei_vinti=Math.round(a.aerial90*m);o.duelli_vinti_pct=a.duelPct;o.passaggi_precisi_pct=a.passPct;o.passaggi_chiave=Math.round(a.key90*m);o.errori_gol=a.err}
+          if(p.role==='C'){o.passaggi=Math.round(a.pass90*m);o.passaggi_precisi_pct=a.passPct;o.passaggi_chiave=Math.round(a.key90*m);o.grandi_occasioni_create=a.bcc;o.contrasti=Math.round(a.defAct90*m*.55);o.intercetti=Math.round(a.defAct90*m*.45);o.dribbling_riusciti=Math.round(a.drib90*m)}
+          if(p.role==='A'){o.tiri=Math.round(a.shots90*m);o.tiri_in_porta_pct=a.sotPct;o.xg=Math.round(a.xg90*m*10)/10;o.grandi_occasioni_sprecate=a.bcm;o.passaggi_chiave=Math.round(a.key90*m);o.dribbling_riusciti=Math.round(a.drib90*m)}}}
+      out.push(cols.map(c=>{const v=f(o[c]);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';'))})});
+  return out.join('\n');
+}
+/* Statistiche avanzate dal file → valori per 90' usati dal profilo tecnico. Se manca una colonna del ruolo: niente profilo. */
+function advFromFile(p){
+  const h=p.hist[p.hist.length-1],A=h.adv,m=(h.min||h.pres*80)/90;if(!m)return null;const has=k=>A[k]!==undefined;
+  if(p.role==='P'){if(!['parate','parate_in_area','passaggi_precisi_pct','errori_gol'].every(has)||h.gs===undefined||h.cs===undefined)return null;
+    return{savePct:A.parate/Math.max(1,A.parate+h.gs)*100,saves90:A.parate/m,savesBox90:A.parate_in_area/m,csPct:h.cs/Math.max(1,h.pres)*100,passPct:A.passaggi_precisi_pct,err:A.errori_gol}}
+  if(p.role==='D'){if(!['contrasti','intercetti','respinte','duelli_aerei_vinti','duelli_vinti_pct','passaggi_precisi_pct','passaggi_chiave','errori_gol'].every(has))return null;
+    return{defAct90:(A.contrasti+A.intercetti)/m,clear90:A.respinte/m,aerial90:A.duelli_aerei_vinti/m,duelPct:A.duelli_vinti_pct,passPct:A.passaggi_precisi_pct,key90:A.passaggi_chiave/m,err:A.errori_gol}}
+  if(p.role==='C'){if(!['passaggi','passaggi_precisi_pct','passaggi_chiave','grandi_occasioni_create','contrasti','intercetti','dribbling_riusciti'].every(has))return null;
+    return{pass90:A.passaggi/m,passPct:A.passaggi_precisi_pct,key90:A.passaggi_chiave/m,bcc:A.grandi_occasioni_create,defAct90:(A.contrasti+A.intercetti)/m,drib90:A.dribbling_riusciti/m}}
+  if(!['tiri','tiri_in_porta_pct','xg','grandi_occasioni_sprecate','passaggi_chiave','dribbling_riusciti'].every(has)||h.g===undefined)return null;
+  return{shots90:A.tiri/m,sotPct:A.tiri_in_porta_pct,xg90:A.xg/m,finish:Math.round((h.g-A.xg)*10)/10,bcm:A.grandi_occasioni_sprecate,key90:A.passaggi_chiave/m,drib90:A.dribbling_riusciti/m};
+}
+function renderDataPanel(){
+  const el=document.getElementById('datapanel');if(!el)return;const ds=DATASET;
+  el.innerHTML=`<h3>Dati dei giocatori</h3>
+    ${ds?`<p><b>${esc(ds.name)}</b> · ${ds.players.length} giocatori · stagioni ${ds.seasons.map(esc).join(', ')}${ds.withAdv?` · statistiche avanzate per ${ds.withAdv}`:''}${ds.players.some(p=>p.giud)?' · giudizi dei giornali':''}</p>
+      ${ds.errs.length?`<p class="err">Righe scartate: ${ds.errs.length}. ${esc(ds.errs.slice(0,3).join('; '))}${ds.errs.length>3?'…':''}</p>`:''}
+      ${ds.ignored.length?`<p class="hint">Colonne ignorate: ${ds.ignored.map(esc).join(', ')}.</p>`:''}
+      ${!ds.hasQuot?'<p class="hint">Nel file non c\'è la quotazione: i valori in crediti si basano solo sui numeri.</p>':''}`
+    :`<p>Stai usando i <b>dati di esempio</b> (${SAMPLE.length} giocatori, statistiche generate). Carica un file per usare dati veri.</p>`}
+    <div class="callrow"><label class="btn ghost sm" for="datafile" style="text-transform:none;letter-spacing:0">Carica file dati (CSV)</label><input id="datafile" type="file" accept=".csv,.txt,text/csv" hidden>
+      ${ds?'<button type="button" class="btn quiet sm" id="datasample">Torna ai dati di esempio</button>':''}</div>
+    <p class="err" id="dataerr" hidden></p>
+    <details class="why"><summary>Formato del file</summary><ul>
+      <li>Una riga per giocatore e per stagione; da Excel o Numbers: "Esporta come CSV". Separatore ; o , e decimali con la virgola vanno bene.</li>
+      <li>Colonne obbligatorie: <b>${COLS_REQ.join(', ')}</b>. Ruolo: P, D, C o A.</li>
+      <li>Facoltative: ${COLS_OPT.join(', ')}.</li>
+      <li>Statistiche avanzate (totali di stagione, le % come numero): ${COLS_ADV.join(', ')}.</li>
+      <li>${COLS_TXT[0]}: la nostra sintesi dei giudizi della stampa, in poche righe.</li></ul></details>`;
 }
 
 function statsLine(p){const st=season(p);if(!st)return'';return p.role==='P'?`FM ${p.fm.toFixed(2)} · ${st.pres} pres · ${st.cs} porte inviolate`:`FM ${p.fm.toFixed(2)} · ${st.pres} pres · ${st.g} gol · ${st.a} assist`}
@@ -1069,6 +1170,7 @@ function renderLega(){
   if(document.activeElement!==mx)mx.value=m>40?41:m;
   document.getElementById('f-mmax-v').textContent=m>40?'Nessun limite':m+' giocatori';
   document.getElementById('mantra-legend').innerHTML=MROLES.map(r=>`<span class="mrole"><span class="chip ${MROLE_MACRO[r]}">${r}</span>${MROLE_NAME[r]}</span>`).join('');
+  renderDataPanel();
   const tm=teams();
   document.getElementById('names').innerHTML=tm.map((nm,i)=>`<div class="field"><label for="nm-${i}">${i===0?'Tu':'Fantallenatore '+(i+1)}</label><input id="nm-${i}" data-name="${i}" value="${esc(nm)}"></div>`).join('');
 }
@@ -1083,7 +1185,14 @@ lega.addEventListener('input',e=>{
   const i=e.target.dataset.name;if(i===undefined)return;
   const tm=teams();tm[+i]=e.target.value||('Avversario '+(+i+1));state.config.nomi=tm;save();
 });
+lega.addEventListener('change',e=>{
+  if(e.target.id!=='datafile'||!e.target.files[0])return;const f=e.target.files[0],rd=new FileReader();
+  rd.onload=()=>{const er=document.getElementById('dataerr');try{const ds=buildDataset(String(rd.result),f.name);if(!ds.players.length)throw new Error('Nessun giocatore valido nel file.');useDataset(ds);saveDataset(String(rd.result),f.name);renderLega()}
+    catch(x){er.hidden=false;er.textContent='File non caricato: '+x.message}};
+  rd.readAsText(f);
+});
 lega.addEventListener('click',e=>{
+  if(e.target.closest('#datasample')){useDataset(null);saveDataset(null);renderLega();return}
   const b=e.target.closest('[data-group] button');if(!b)return;
   const path=b.parentElement.dataset.group;setPath(path,b.dataset.val);
   if(path==='config.modalita'&&!MODULI[b.dataset.val].includes(state.config.modulo))state.config.modulo=MODULI[b.dataset.val][0];
@@ -1185,9 +1294,11 @@ function projBlock(p){
 function seasonBlock(p){
   const st=season(p);
   const kv=st?(p.role==='P'?[['Presenze',st.pres],['Porte inviolate',st.cs],['Gol subiti',st.gs]]:[['Presenze',st.pres],['Gol',st.g],['Assist',st.a]]).concat([['Media voto',st.mv.toFixed(2)],['Fantamedia',p.fm.toFixed(2)],['Titolarità',p.tit+'%']]):[];
-  return `<div class="season"><div class="seasonhead"><span class="lab">Stagione 2025/26</span><span class="tag">dati di esempio</span></div>
+  const lab=p.hist?p.hist[p.hist.length-1].stag:'2025/26';
+  return `<div class="season"><div class="seasonhead"><span class="lab">Stagione ${esc(lab)}</span>${isSample()?'<span class="tag">dati di esempio</span>':''}</div>
     ${st?`<div class="kv">${kv.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`:''}
-    <p class="comment">${esc(commento(p))}</p></div>`;
+    <p class="comment">${esc(commento(p))}</p>
+    ${p.giud?`<p class="comment"><b>Dicono i giornali:</b> ${esc(p.giud)}</p>`:''}</div>`;
 }
 function renderCoach(){document.getElementById('coach').innerHTML=`<h3>Il punto della situazione</h3><ul>${coach().map(x=>`<li>${x}</li>`).join('')}</ul>`}
 function renderCard(){
@@ -1310,6 +1421,7 @@ function register(){
   document.getElementById('q').focus();
 }
 
+loadDataset();
 setTab(state.tab||'lega');
 </script>
 
