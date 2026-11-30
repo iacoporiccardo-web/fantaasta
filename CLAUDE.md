@@ -36,6 +36,14 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Statistiche avanzate presenti (contrasti, intercetti, respinte, duelli, passaggi e %, passaggi chiave, grandi occasioni, dribbling, tiri, tiri in porta, xG come add-on, parate, errori da gol). Mancano xA e tocchi.
 - Termini di servizio art. 6.3: uso "solo personale e non commerciale"; art. 6.2: vietati riproduzione, archiviazione e messa a disposizione a terzi senza consenso scritto; art. 2.3: le condizioni del singolo abbonamento prevalgono. => serve un accordo commerciale scritto prima di vendere. Piano gratuito: solo Danimarca e Scozia.
 
+## Decisioni UI (30/11)
+- Non sommergere l'utente di statistiche: nella scheda in primo piano solo stile di gioco + indice qualità; il profilo tecnico completo sta in "Statistiche avanzate", chiuso, in fondo alla scheda.
+
+## Altre fonti valutate (30/11)
+- FBref / Sports Reference: vietato creare siti o strumenti con dati presi dal sito, vietato l'accesso automatico senza permesso scritto; dataset su richiesta da 5.000 $ con limiti di redistribuzione. Da gennaio 2026 non ha più le statistiche avanzate (Opta ha chiuso il feed).
+- WhoScored: dati Opta (Stats Perform); termini non letti (pagina non raggiungibile), presumibilmente serve licenza Opta.
+- Piano: sviluppare con dati di esempio, poi mail di presentazione per chiedere un accordo commerciale.
+
 ## Ricerca (30/11)
 - Concorrenti diretti: FantAllenatore (4,99 €/stagione, semaforo e piano, dettatura push-to-talk), Fantanalisi (gratis + pass 9,99 €, prezzi da ~2.500 aste reali), FantaBird Kea (4,90 € per asta, dentro la loro stanza d'asta online), Fantalgoritmo (bot WhatsApp), FantaData (modello ML, listone).
 - Differenziazione scelta da validare: ascolto continuo a mani libere per aste dal vivo + modello degli avversari dalle aste passate della lega.

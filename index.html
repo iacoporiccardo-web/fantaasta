@@ -171,6 +171,10 @@ tr:last-child td{border-bottom:0}
 .comment{font-size:.92rem}
 .rivals{display:flex;flex-direction:column;gap:3px}
 .style{font-size:.95rem}
+.stylechip{align-self:flex-start;margin-top:4px;background:var(--accent-soft);color:var(--ink);border-radius:6px;padding:3px 8px;font-size:.88rem}
+.more{border-top:1px solid var(--line);padding-top:10px}
+.more summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.92rem}
+.more[open] summary{margin-bottom:8px}
 .metrics{display:flex;flex-direction:column;gap:5px}
 .mt{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(50px,90px) 34px;gap:8px;align-items:center;font-size:.88rem}
 .mt .ml{min-width:0}
@@ -994,7 +998,7 @@ function advComment(p){
 function advBlock(p){
   const a=adv(p);if(!a)return'';const RN={P:'portieri',D:'difensori',C:'centrocampisti',A:'attaccanti'}[p.role];
   return `<div class="season"><div class="seasonhead"><span class="lab">Profilo tecnico 2025/26</span><span class="tag">dati di esempio</span></div>
-    <p class="style"><b>${esc(playStyle(p))}</b> · Indice qualità <b>${a.idx}</b>/100 <span class="muted">(${a.rank[0]}° su ${a.rank[1]} ${RN})</span></p>
+    <p class="small muted">Indice qualità ${a.idx}/100: ${a.rank[0]}° su ${a.rank[1]} ${RN}.</p>
     <div class="metrics">${ADV[p.role].map(([k,l,f])=>{const pc=a.pct[k];const col=pc>=70?'var(--ok)':pc<=30?'var(--bad)':'var(--muted)';
       return `<div class="mt"><span class="ml">${l}${PER_SEASON.has(k)?'':' <small>/90\'</small>'}</span><b>${fmtAdv(a.raw[k],f)}</b><span class="mb"><i style="width:${pc}%;background:${col}"></i></span><span class="mp" style="color:${col}">${pc}°</span></div>`}).join('')}</div>
     <p class="comment">${esc(advComment(p))}</p>
@@ -1197,7 +1201,8 @@ function renderCard(){
   card.innerHTML=`
     <div class="ph">
       <div class="who"><h2><span class="chip ${p.role}">${p.role}</span>${esc(p.name)}</h2>
-        <span class="muted">${esc(p.team)} · ${slotLabel(ss)}${p.custom?' · aggiunto da te':''}</span></div>
+        <span class="muted">${esc(p.team)} · ${slotLabel(ss)}${p.custom?' · aggiunto da te':''}</span>
+        ${adv(p)?`<span class="stylechip"><b>${esc(playStyle(p))}</b> · indice qualità ${adv(p).idx}</span>`:''}</div>
       ${s?'':`<span class="verdict v-${ev.verdict}">${vl}</span>`}
     </div>
     ${s?`<div class="sold-banner"><span>Venduto a <b>${esc(tm[s.team]||'?')}</b> per <b>${s.price} cr</b></span><button type="button" class="linkbtn" data-undo="${s.t}">Annulla vendita</button></div>`:`
@@ -1213,7 +1218,6 @@ function renderCard(){
         ${seasonBlock(p)}
       </div>
     </div>
-    ${advBlock(p)}
     ${projBlock(p)}
     ${s?'':`<p class="place">${esc(ev.place||'')}</p>`}
     ${s?'':`<ul class="reasons">${ev.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
@@ -1221,6 +1225,7 @@ function renderCard(){
     ${ev.riv.low.length?`<p class="muted">Arrivano solo fino a: ${ev.riv.low.map(t=>`${esc(t.nm)} ${t.mb} cr`).join(', ')}.</p>`:''}
     ${ev.riv.out.length?`<p class="muted">Fuori dai giochi: ${ev.riv.out.map(esc).join(', ')}.</p>`:''}</div>
     ${alts.length?`<div class="sugg"><b>Se sale troppo:</b>${alts.map(q=>`<button type="button" class="pill" data-pick="${q.id}">${esc(q.name)} · ~${fairOf(q)}</button>`).join('')}</div>`:''}
+    ${adv(p)?`<details class="more"><summary>Statistiche avanzate</summary>${advBlock(p)}</details>`:''}
     <div class="buy">
       <span class="lab">Chi l'ha preso?</span>
       <div class="seg" id="buyers">${tm.map((nm,i)=>`<button type="button" data-buyer="${i}" aria-pressed="${ui.buyer===i}">${esc(nm)}</button>`).join('')}</div>
