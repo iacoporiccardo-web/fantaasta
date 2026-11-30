@@ -28,6 +28,14 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - "Formazione ideale" sotto la rosa: migliori 11 nel tuo modulo con i buchi in rosso, panchina in ordine di importanza.
 - Decisione: niente asta condivisa (prodotto venduto al singolo, uso esclusivo); voce messa da parte (troppo rumore in asta).
 
+## v0.6 (30/11)
+- Profilo tecnico per ruolo (`ADV`, `advRaw`, `advAll`): statistiche avanzate per 90' con percentili nel ruolo, indice qualità 0-100, stile di gioco (`playStyle`), commento (`advComment`). Entra nella proiezione: gol − xG (regressione) e indice qualità vs percentile di fantamedia. Dati di ESEMPIO; mappatura sugli ID statistiche Sportmonks nel commento sopra `ADV`.
+- Probabilità di vittoria rifatta: completamento rose con curva qualità-prezzo tipica e monotona (`typical`, coda di riserve `TAIL`), budget 3:1 titolari/riserve, RNG separato per squadra (scenari confrontabili), moduli scelti con forza attesa incluse le sostituzioni (`lineupValue`). Prezzi limite ("conviene fino a", "per non regalarlo") calcolati con la forza attesa deterministica (`strengths`), non con la simulazione.
+
+## Dati – Sportmonks (verificato 30/11)
+- Statistiche avanzate presenti (contrasti, intercetti, respinte, duelli, passaggi e %, passaggi chiave, grandi occasioni, dribbling, tiri, tiri in porta, xG come add-on, parate, errori da gol). Mancano xA e tocchi.
+- Termini di servizio art. 6.3: uso "solo personale e non commerciale"; art. 6.2: vietati riproduzione, archiviazione e messa a disposizione a terzi senza consenso scritto; art. 2.3: le condizioni del singolo abbonamento prevalgono. => serve un accordo commerciale scritto prima di vendere. Piano gratuito: solo Danimarca e Scozia.
+
 ## Ricerca (30/11)
 - Concorrenti diretti: FantAllenatore (4,99 €/stagione, semaforo e piano, dettatura push-to-talk), Fantanalisi (gratis + pass 9,99 €, prezzi da ~2.500 aste reali), FantaBird Kea (4,90 € per asta, dentro la loro stanza d'asta online), Fantalgoritmo (bot WhatsApp), FantaData (modello ML, listone).
 - Differenziazione scelta da validare: ascolto continuo a mani libere per aste dal vivo + modello degli avversari dalle aste passate della lega.

@@ -170,6 +170,15 @@ tr:last-child td{border-bottom:0}
 .kv b{font:700 1.25rem/1.1 var(--f-display)}
 .comment{font-size:.92rem}
 .rivals{display:flex;flex-direction:column;gap:3px}
+.style{font-size:.95rem}
+.metrics{display:flex;flex-direction:column;gap:5px}
+.mt{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(50px,90px) 34px;gap:8px;align-items:center;font-size:.88rem}
+.mt .ml{min-width:0}
+.mt .ml small{color:var(--muted)}
+.mt b{text-align:right;font-weight:700}
+.mb{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.mb i{display:block;height:100%;border-radius:3px}
+.mp{font-size:.8rem;font-weight:700;text-align:right}
 .winrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
 .wincell{flex:1 0 96px;background:var(--bg);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;min-width:96px}
 .wincell.me{background:var(--accent-soft);outline:1px solid var(--accent)}
@@ -538,8 +547,15 @@ function projRaw(p){
   const wfm=W?(.35*a.pres*a.fm+.65*b.pres*b.fm)/W:m,K=8;
   let fm=(W*wfm+K*m)/(W+K),pres=.25*a.pres+.55*b.pres+.2*38*p.tit/100;
   adj.push({l:`Media pesata ${a.stag} (${a.fm.toFixed(2)}) e ${b.stag} (${b.fm.toFixed(2)})`,v:wfm.toFixed(2)});
-  if(Math.abs(fm-wfm)>=.02)adj.push({l:`Correzione verso la media del ruolo (${m.toFixed(2)}): poche presenze pesano meno`,v:(fm-wfm>0?'+':'')+(fm-wfm).toFixed(2)});
+  if(Math.abs(fm-wfm)>=.02)adj.push({l:`Correzione verso la media del ruolo (${m.toFixed(2)}), più forte se le presenze sono poche`,v:(fm-wfm>0?'+':'')+(fm-wfm).toFixed(2)});
   if(p.rig&&!tags.includes('rigori')){fm+=.08;adj.push({l:'Rigorista',v:'+0.08'})}
+  const ad=adv(p);
+  if(ad){
+    if(p.role==='A'&&b.pres>=10&&Math.abs(ad.raw.finish)>=1.5){const d=-Math.max(-.25,Math.min(.25,ad.raw.finish*3/b.pres*.5));fm+=d;
+      adj.push({l:`Ha segnato ${Math.abs(ad.raw.finish).toFixed(1).replace('.',',')} gol ${ad.raw.finish>0?'più':'meno'} dei suoi xG: ci si aspetta un ritorno verso la media`,v:(d>0?'+':'')+d.toFixed(2)})}
+    const gap=(ad.idx-ad.fmPct)/100;
+    if(Math.abs(gap)>=.15){const d=Math.max(-.12,Math.min(.12,gap*.25));fm+=d;adj.push({l:`Indice qualità ${ad.idx} ${gap>0?'sopra':'sotto'} il suo rendimento al fantacalcio`,v:(d>0?'+':'')+d.toFixed(2)})}
+  }
   tags.forEach(t=>{const T=TAGS[t];if(!T)return;fm+=T.fm;pres*=1+T.pres;adj.push({l:'Tua sensazione: '+T.l,v:[T.fm?(T.fm>0?'+':'')+T.fm.toFixed(2)+' FM':'',T.pres?(T.pres>0?'+':'')+Math.round(T.pres*100)+'% presenze':''].filter(Boolean).join(', ')})});
   return{fm,pres:Math.max(0,Math.min(38,pres)),adj,h};
 }
@@ -737,26 +753,41 @@ const F1PTS=[25,18,15,12,10,8,6,4,2,1];
 function rng(seed){return function(){seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function unit(p){const pr=proj(p);return{id:p.id,role:p.role,mr:mroles(p),fm:pr.fm,pp:Math.min(.95,pr.pres/38),name:p.name}}
 function uScore(u){return u.fm*u.pp}
-function phantomTable(excl){
-  const T={};
-  ROLES.forEach(r=>{
-    const l=all().filter(q=>q.role===r&&!q.custom&&!saleOf(q.id)&&q.id!==excl).map(q=>({fair:fairOf(q),u:unit(q)})).sort((a,b)=>a.fair-b.fair);
-    let best=null;l.forEach(x=>{if(!best||uScore(x.u)>uScore(best))best=x.u;x.best=best});T[r]=l;
-  });
-  return T;
+/* Completamento atteso delle rose: ogni posto vuoto riceve la qualità TIPICA (media di FM e presenze) dei giocatori
+   liberi che costano più o meno quanto la squadra può spendere per quel posto (crediti divisi per ruolo con le quote di
+   mercato, e nel ruolo 3 volte di più sui posti da titolare). È un valore atteso: liscio, uguale per squadre con gli stessi crediti, senza premiare chi "spalma". */
+/* La lista di esempio contiene solo titolari: per il completamento aggiungiamo la "coda" di riserve che nella realtà
+   si trovano a 1-2 crediti (giocano poco e rendono meno). Con il listone completo questa coda arriva dai dati veri. */
+const TAIL={P:24,D:70,C:70,A:40};
+function freeList(excl){
+  const L={};ROLES.forEach(r=>{L[r]=all().filter(q=>q.role===r&&!q.custom&&!saleOf(q.id)&&q.id!==excl).map(q=>({u:unit(q),fair:fairOf(q)}));
+    const sold=state.sales.filter(x=>{const q=getP(x.pid);return q&&q.role===r&&q.custom}).length;
+    for(let k=sold;k<TAIL[r];k++){const j=h01(r+'tail'+k);L[r].push({u:{fm:roleMean(r)-.35-j*.5,pp:r==='P'?.05+j*.15:.25+j*.35},fair:1+Math.round(j*1.5)})}
+    L[r].sort((a,b)=>a.fair-b.fair)});return L}
+function typicalRaw(F,r,c){
+  const l=F[r];if(!l.length)return{fm:roleMean(r)-.5,pp:.5};
+  const lo=Math.min(c*.6,c-2),hi=Math.max(c*1.4,c+2);let w=l.filter(x=>x.fair>=lo&&x.fair<=hi);
+  if(!w.length){const near=l.slice().sort((a,b)=>Math.abs(a.fair-c)-Math.abs(b.fair-c));w=near.slice(0,3)}
+  return{fm:w.reduce((t,x)=>t+x.u.fm,0)/w.length,pp:w.reduce((t,x)=>t+x.u.pp,0)/w.length};
 }
-function phantom(T,r,c,k){
-  const l=T[r];let b=null;for(const x of l){if(x.fair<=c)b=x.best;else break}
-  const base=b||{fm:roleMean(r)-.5,pp:.55};
-  return{id:'ph-'+r+'-'+k,role:r,mr:MACRO_MR[r],fm:base.fm,pp:base.pp,name:'da comprare',phantom:true};
+/* Curva qualità-prezzo resa monotona: spendere di più per un posto non può dare un giocatore tipico peggiore. */
+const GRID=[1,2,3,4,5,6,8,10,12,15,18,22,26,30,35,40,50,60,70,85,100,120,150,180,220,270,330,400,500];
+function typical(F,r,c){
+  F._curve=F._curve||{};
+  if(!F._curve[r]){let mf=-1,mp=-1;F._curve[r]=GRID.map(g=>{const t=typicalRaw(F,r,g*state.config.budget/500);mf=Math.max(mf,t.fm);mp=Math.max(mp,t.pp);return{c:g*state.config.budget/500,fm:mf,pp:mp}})}
+  const cv=F._curve[r];let k=0;while(k+1<cv.length&&cv[k+1].c<=c)k++;
+  if(k+1<cv.length&&c>cv[k].c){const a=cv[k],b=cv[k+1],t=(c-a.c)/(b.c-a.c);return{fm:a.fm+(b.fm-a.fm)*t,pp:a.pp+(b.pp-a.pp)*t}}
+  return{fm:cv[k].fm,pp:cv[k].pp};
 }
-function virtualRoster(i,T,extra){
-  const units=roster(i).map(x=>unit(x.p));let cr=credits(i);
-  if(extra&&extra.team===i){units.push(unit(extra.p));cr-=extra.price}
-  const k={};let W=0;
-  ROLES.forEach(r=>{k[r]=Math.max(0,macroNeed(r)-units.filter(u=>u.role===r).length);W+=k[r]*MARKET_SHARE[r]});
-  ROLES.forEach(r=>{const c=W>0?Math.max(1,cr*MARKET_SHARE[r]/W):1;for(let j=0;j<k[r];j++)units.push(phantom(T,r,c,j))});
-  return units;
+function completeRosters(F,extra){
+  return teams().map((nm,i)=>{const units=roster(i).map(x=>unit(x.p));let cr=credits(i);if(extra&&extra.team===i){units.push(unit(extra.p));cr-=extra.price}
+    const need={};ROLES.forEach(r=>need[r]=Math.max(0,macroNeed(r)-units.filter(u=>u.role===r).length));
+    const W=ROLES.reduce((x,r)=>x+need[r]*MARKET_SHARE[r],0);
+    ROLES.forEach(r=>{if(!need[r])return;const B=W>0?cr*MARKET_SHARE[r]*need[r]/W:need[r];
+      const have=units.filter(u=>u.role===r).length,es=Math.min(need[r],Math.max(0,starters(r)-have)),eb=need[r]-es,den=3*es+eb;
+      const ts=typical(F,r,Math.max(1,B*3/den)),tb=typical(F,r,Math.max(1,B/den));
+      for(let j=0;j<need[r];j++){const t=j<es?ts:tb;units.push({id:'ex-'+r+'-'+j,role:r,mr:MACRO_MR[r],fm:t.fm,pp:t.pp,name:'da comprare',phantom:true})}});
+    return units});
 }
 function lineup(units,modulo){
   const sorted=units.slice().sort((a,b)=>uScore(b)-uScore(a)),used=new Set(),slots=[];
@@ -772,7 +803,8 @@ function lineup(units,modulo){
   }
   return{slots,bench:sorted.filter(u=>!used.has(u.id)),modulo};
 }
-function lineupValue(L){return L.slots.reduce((t,s)=>t+(s.u?uScore(s.u):0),0)}
+function lineupValue(L){const mantra=isMantra(),elig=(b,s)=>s.r==='P'?b.role==='P':(mantra?b.mr.some(x=>s.pos.includes(x)):b.role===s.r);
+  return L.slots.reduce((t,s)=>{if(!s.u)return t;const sub=L.bench.filter(b=>elig(b,s)).reduce((m,b)=>Math.max(m,b.pp*b.fm),0);return t+s.u.pp*s.u.fm+(1-s.u.pp)*sub},0)}
 function bestLineup(units,isMe){
   if(isMe)return lineup(units,state.config.modulo);
   let best=null;MODULI[state.config.modalita].forEach(m=>{const L=lineup(units,m);if(!best||lineupValue(L)>lineupValue(best))best=L});return best;
@@ -784,19 +816,19 @@ function roundRobin(N){
 }
 function goals(x){return x<66?0:Math.floor((x-66)/6)+1}
 function simulate(Ls,sims,seed){
-  const N=Ls.length,R=rng(seed),wins=new Array(N).fill(0),fmt=state.config.formato,sched=fmt==='calendario'?roundRobin(N):null,mantra=isMantra();
-  const gauss=()=>{let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*R())};
+  const N=Ls.length,wins=new Array(N).fill(0),fmt=state.config.formato,sched=fmt==='calendario'?roundRobin(N):null,mantra=isMantra();
   const elig=(b,s)=>s.r==='P'?b.role==='P':(mantra?b.mr.some(x=>s.pos.includes(x)):b.role===s.r);
-  const week=L=>{let sc=0,subs=0;const used=new Set();
-    for(const s of L.slots){if(!s.u)continue;
-      if(R()<s.u.pp){sc+=s.u.fm+SD[s.r]*gauss();continue}
-      if(subs>=5)continue;
-      for(const b of L.bench){if(used.has(b.id)||!elig(b,s))continue;if(R()<b.pp){sc+=b.fm+SD[b.role]*gauss();used.add(b.id);subs++;break}}}
+  /* Ogni squadra ha la sua sequenza casuale e un numero fisso di estrazioni per giornata: cambiare la rosa di una squadra
+     non cambia la fortuna delle altre, così il confronto tra scenari è pulito. */
+  const week=(L,R)=>{const g=()=>{let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*R())};
+    const bp=L.bench.map(b=>[R(),g()]),sp=L.slots.map(()=>[R(),g()]);let sc=0,subs=0;const used=new Set();
+    L.slots.forEach((s,k)=>{if(!s.u)return;if(sp[k][0]<s.u.pp){sc+=s.u.fm+SD[s.r]*sp[k][1];return}
+      if(subs>=5)return;for(let j=0;j<L.bench.length;j++){const b=L.bench[j];if(used.has(j)||!elig(b,s))continue;if(bp[j][0]<b.pp){sc+=b.fm+SD[b.role]*bp[j][1];used.add(j);subs++;break}}});
     return sc};
   for(let s=0;s<sims;s++){
-    const pts=new Array(N).fill(0),tot=new Array(N).fill(0);
+    const Rs=Ls.map((L,i)=>rng(seed+i*7919+s*104729)),pts=new Array(N).fill(0),tot=new Array(N).fill(0);
     for(let g=0;g<38;g++){
-      const sc=Ls.map(week);sc.forEach((x,i)=>tot[i]+=x);
+      const sc=Ls.map((L,i)=>week(L,Rs[i]));sc.forEach((x,i)=>tot[i]+=x);
       if(fmt==='calendario'){sched[g%sched.length].forEach(([a,b])=>{const ga=goals(sc[a]),gb=goals(sc[b]);if(ga>gb)pts[a]+=3;else if(gb>ga)pts[b]+=3;else{pts[a]++;pts[b]++}})}
       else if(fmt==='f1'){sc.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]).forEach(([x,i],k)=>pts[i]+=F1PTS[k]||0)}
     }
@@ -808,8 +840,8 @@ const _win=new Map();let _pt=null,_ptKey='';
 function winProbs(extra,excl,sims=160){
   const key=[_modelKey,state.sales.length,state.sales.length?state.sales[state.sales.length-1].t:0,state.config.formato,state.config.modulo,n(),excl||'',extra?extra.team+':'+extra.p.id+':'+extra.price:'',sims].join('|');
   if(_win.has(key))return _win.get(key);
-  model();const tk=key.split('|').slice(0,7).join('|');if(!_pt||_ptKey!==tk){_pt=phantomTable(excl);_ptKey=tk}const T=_pt;
-  const Ls=teams().map((nm,i)=>bestLineup(virtualRoster(i,T,extra),i===0));
+  model();const tk=key.split('|').slice(0,7).join('|');if(!_pt||_ptKey!==tk){_pt=freeList(excl);_ptKey=tk}
+  const R=completeRosters(_pt,extra),Ls=R.map((u,i)=>bestLineup(u,i===0));
   const res=simulate(Ls,sims,20261130);
   if(_win.size>200)_win.clear();_win.set(key,res);return res;
 }
@@ -817,30 +849,37 @@ function pct(x){return Math.round(x*100)+'%'}
 function renderWinbar(){
   const el=document.getElementById('winbar');
   const w=winProbs(null,null),tm=teams(),order=tm.map((nm,i)=>({nm,i,w:w[i]})).sort((a,b)=>b.w-a.w),mx=Math.max(...w,.01);
-  el.innerHTML=`<div class="callhead"><h3>Probabilità di vincere la lega</h3><span class="small muted">${state.sales.length?'aggiornata dopo ogni acquisto':'all\'inizio partite tutti alla pari'}</span></div>
+  el.innerHTML=`<div class="callhead"><h3>Probabilità di vincere la lega</h3><span class="small muted">${state.sales.length?'aggiornata dopo ogni acquisto':'a inizio asta le differenze dipendono solo dal modulo'}</span></div>
     <div class="winrow">${order.map(t=>`<div class="wincell${t.i===0?' me':''}"><span class="wn">${esc(t.nm)}</span><span class="wp">${pct(t.w)}</span><span class="wbar"><i style="width:${Math.round(t.w/mx*100)}%"></i></span></div>`).join('')}</div>`;
 }
+/* Forza attesa (fantapunti a giornata) della formazione migliore: titolare × probabilità di giocare, più il miglior
+   sostituto quando manca. Deterministica: serve per i prezzi limite, dove il rumore della simulazione darebbe fastidio. */
+function strength(units,isMe){return lineupValue(bestLineup(units,isMe))}
+function strengths(extra,excl){const F=freeList(excl);return completeRosters(F,extra).map((u,i)=>strength(u,i===0))}
 function renderImpact(pid,stage=1){
   const box=document.getElementById('impact');if(!box||state.current!==pid)return;
   const p=getP(pid);if(!p||saleOf(pid))return;
-  const ev=evaluate(p),tm=teams(),fair=ev.fair,base=winProbs(null,pid),cap=maxBid(0),canMe=ev.verdict!=='pieno'&&cap>=1;
-  const price=Math.min(fair,cap),me=canMe?winProbs({team:0,p,price},pid):null;
+  const ev=evaluate(p),tm=teams(),fair=ev.fair,base=winProbs(null,pid,250),cap=maxBid(0),canMe=ev.verdict!=='pieno'&&cap>=1;
+  const price=Math.min(fair,cap),me=canMe?winProbs({team:0,p,price},pid,250):null;
   let worst=null;
-  ev.riv.in.slice(0,2).map(t=>tm.indexOf(t.nm)).filter(i=>i>0).forEach(i=>{const r=winProbs({team:i,p,price:fair},pid);const d=r[i]-base[i];if(!worst||d>worst.d)worst={i,d,from:base[i],to:r[i],myIf:r[0]}});
-  const search=target=>{let lo=0,hi=cap;if(winProbs({team:0,p,price:hi},pid)[0]>=target)return hi;
-    for(let k=0;k<7&&hi-lo>1;k++){const mid=Math.round((lo+hi)/2);if(mid<1)break;if(winProbs({team:0,p,price:mid},pid)[0]>=target)lo=mid;else hi=mid}return lo};
+  ev.riv.in.slice(0,2).map(t=>tm.indexOf(t.nm)).filter(i=>i>0).forEach(i=>{const r=winProbs({team:i,p,price:fair},pid,250);const d=r[i]-base[i];if(!worst||d>worst.d)worst={i,d,from:base[i],to:r[i],myIf:r[0]}});
   const L=[];
   if(me){const d=Math.round((me[0]-base[0])*100);
-    L.push(`<p class="imp-main">Se lo prendi a ${price} cr: <b>${pct(base[0])} → ${pct(me[0])}</b> <span class="${d>=0?'up':'down'}">${d>=0?'+':''}${d} punt${Math.abs(d)===1?'o':'i'}</span></p>`)}
+    L.push(`<p class="imp-main">Se lo prendi a ${price} cr: <b>${pct(base[0])} → ${pct(me[0])}</b> ${d===0?'<span class="muted">quasi invariata</span>':`<span class="${d>0?'up':'down'}">${d>0?'+':''}${d} punt${Math.abs(d)===1?'o':'i'}</span>`}</p>`)}
   if(worst&&worst.d>0)L.push(`<p class="small">Se lo prende <b>${esc(tm[worst.i])}</b>: ${pct(worst.from)} → ${pct(worst.to)}${worst.myIf<base[0]?`, e tu scendi a ${pct(worst.myIf)}`:''}.</p>`);
   if(stage===1){
     box.innerHTML=`<span class="lab">Impatto sulla vittoria</span>${L.join('')||'<p class="small muted">Nessun impatto rilevante.</p>'}${me?'<p class="small muted">Calcolo fino a quanto conviene…</p>':''}`;
     if(me)setTimeout(()=>renderImpact(pid,2),20);return;
   }
-  const be=Math.max(search(base[0]),me&&me[0]>=base[0]?price:0);
-  L.push(be>=cap?`<p class="small">Migliora le tue probabilità a qualunque prezzo alla tua portata (fino a ${cap} cr).</p>`:be<1?'<p class="small">A nessun prezzo migliora le tue probabilità di vincere.</p>':`<p class="small">Conviene fino a <b>${be} cr</b>: oltre, la tua probabilità di vincere scende sotto quella di adesso.</p>`);
-  if(worst&&worst.d>=.03&&worst.myIf<base[0]){const bl=Math.max(search(worst.myIf),me&&me[0]>=worst.myIf?price:0);
-    if(bl>be)L.push(`<p class="block">Per non regalarlo a ${esc(tm[worst.i])} puoi spingerti fino a ${bl} cr: anche pagandolo così stai meglio che lasciandoglielo.</p>`)}
+  const S0=strengths(null,pid),Sme=x=>strengths({team:0,p,price:x},pid)[0];
+  const search=ok=>{if(ok(cap))return cap;if(!ok(1))return 0;let lo=1,hi=cap;while(hi-lo>1){const mid=Math.round((lo+hi)/2);if(ok(mid))lo=mid;else hi=mid}return lo};
+  const be=search(x=>Sme(x)>=S0[0]);
+  L.push(be>=cap?`<p class="small">Rafforza la tua squadra a qualunque prezzo alla tua portata (fino a ${cap} cr).</p>`:be<1?'<p class="small">A nessun prezzo rafforza la tua squadra: i crediti ti servono di più altrove.</p>':`<p class="small">Conviene fino a <b>${be} cr</b>: oltre, i crediti che ti mancherebbero per il resto della rosa valgono più di lui.</p>`);
+  if(worst&&worst.d>=.03){
+    const Sr=strengths({team:worst.i,p,price:fair},pid),gain=Sr[worst.i]-S0[worst.i];
+    const bl=search(x=>S0[0]-Sme(x)<=gain);
+    if(bl>be)L.push(`<p class="block">Per non regalarlo a ${esc(tm[worst.i])} puoi spingerti fino a ${bl} cr: indebolisci te stesso meno di quanto rafforzeresti lui.</p>`);
+  }
   box.innerHTML=`<span class="lab">Impatto sulla vittoria</span>${L.join('')}`;
 }
 function renderXI(){
@@ -895,6 +934,73 @@ function commento(p){
   if(p.rig)out.push('Rigorista: bonus extra potenziali.');
   return out.join(' ');
 }
+
+/* ---------- Profilo tecnico: statistiche avanzate per 90 minuti (dati di ESEMPIO generati) ----------
+   Con i dati veri arrivano da Sportmonks (statistiche di stagione): tackles 78, interceptions 100, clearances 101,
+   duels 105/106, aerials 107, passes 80, accurate passes 116 / % 1584, key passes 117, big chances created 580 /
+   missed 581, dribbles 108/109, shots 42, on target 86, xG 5304 (add-on), saves 57, saves inside box 104,
+   errors leading to goal 571, crosses 98/99, long balls 122/123, minutes 119. */
+const ADV={
+  P:[['savePct','Parate sul totale dei tiri','pct',1.5],['saves90','Parate','d1',1],['savesBox90','Parate in area','d1',1],['csPct','Porte inviolate','pct',1.5],['passPct','Passaggi precisi','pct',.6],['err','Errori che portano a gol','int',1,true]],
+  D:[['defAct90','Contrasti + intercetti','d1',1.2],['clear90','Respinte','d1',.8],['aerial90','Duelli aerei vinti','d1',.8],['duelPct','Duelli vinti','pct',1],['passPct','Passaggi precisi','pct',1],['key90','Passaggi chiave','d1',.8],['err','Errori che portano a gol','int',.8,true]],
+  C:[['pass90','Passaggi','d0',.7],['passPct','Passaggi precisi','pct',1],['key90','Passaggi chiave','d1',1.3],['bcc','Grandi occasioni create','int',1.2],['defAct90','Contrasti + intercetti','d1',.9],['drib90','Dribbling riusciti','d1',.8]],
+  A:[['shots90','Tiri','d1',.9],['sotPct','Tiri in porta','pct',1],['xg90','Gol attesi (xG)','d2',1.6],['finish','Gol meno xG','sgn',.5],['bcm','Grandi occasioni sprecate','int',.6,true],['key90','Passaggi chiave','d1',.8],['drib90','Dribbling riusciti','d1',.7]]
+};
+const PER_SEASON=new Set(['bcc','bcm','err','finish','csPct','savePct','passPct','duelPct','sotPct']);
+function advRaw(p){
+  const st=season(p);if(!st)return null;
+  const r=p.role,mr=mroles(p),q=Math.max(0,Math.min(1,(p.fm-roleMean(r)+.6)/1.4)),J=k=>h01(p.id+'~'+k)-.5,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+  if(r==='P'){const s90=2.2+J('s')*1.2+(1-q)*.6;return{savePct:cl(62+q*14+J('sp')*6,50,85),saves90:s90,savesBox90:s90*(.55+J('b')*.1),csPct:cl(15+q*25+J('cs')*8,5,50),passPct:cl(62+J('pp')*20+q*8,45,92),err:Math.max(0,Math.round(1.5-q*1.2+J('e')*2))}}
+  if(r==='D'){const c=mr.some(x=>x==='Dc'||x==='B');return{defAct90:(c?3:2.6)+J('d')*1.2+q*.4,clear90:c?4+J('c')*2:1.6+J('c'),aerial90:c?2.2+J('a')*1.2+q*.5:.7+J('a')*.5,duelPct:cl(52+q*10+J('du')*8,40,70),passPct:cl(c?84+J('p')*10+q*3:78+J('p')*10+q*4,65,95),key90:c?.25+J('k')*.3:.9+q*.8+J('k')*.5,err:Math.max(0,Math.round(1.2-q+J('e')*2))}}
+  if(r==='C'){const M=mr.includes('M'),T=mr.some(x=>x==='T'||x==='W');return{pass90:M?60+J('p9')*20+q*10:T?38+J('p9')*14:50+J('p9')*16,passPct:cl(M?88+J('p')*6:T?80+J('p')*8:85+J('p')*7,70,95),key90:T?1.6+q*1.2+J('k')*.6:M?.7+J('k')*.5+q*.4:1.1+q*.8+J('k')*.5,bcc:Math.max(0,Math.round((T?8:4)*q*1.6+J('b')*4)),defAct90:M?3.4+J('d')*1.2:T?1+J('d')*.6:2.2+J('d'),drib90:T?1.8+q+J('dr')*.8:M?.4+J('dr')*.3:.9+J('dr')*.5}}
+  const Pc=mr.includes('Pc'),W=mr.some(x=>x==='W'||x==='T'),min=st.pres*80,xg90=Math.max(.08,Pc?.32+q*.3+J('x')*.1:.2+q*.2+J('x')*.08);
+  return{shots90:2.2+q*1.6+J('s')*.8,sotPct:cl(36+q*12+J('so')*10,25,60),xg90,finish:Math.round((st.g-xg90*min/90)*10)/10,bcm:Math.max(0,Math.round((Pc?9:5)*(.5+q*.5)+J('bm')*5)),key90:W?1.4+q*.8+J('k')*.5:.8+J('k')*.5,drib90:W?2.2+q+J('dr')*.8:.7+J('dr')*.5};
+}
+let _adv=null;
+function advAll(){
+  if(_adv)return _adv;const A={raw:{},pct:{},idx:{},fmPct:{},rank:{}};
+  ROLES.forEach(r=>{
+    const ps=PLAYERS.filter(q=>q.role===r&&(season(q)||{}).pres>=10);ps.forEach(q=>A.raw[q.id]=advRaw(q));
+    const pr=(arr,v,low)=>{const below=arr.filter(x=>low?x>v:x<v).length,eq=arr.filter(x=>x===v).length;return Math.round((below+eq/2)/arr.length*100)};
+    ADV[r].forEach(([k,,,w,low])=>{const arr=ps.map(q=>A.raw[q.id][k]);ps.forEach(q=>{(A.pct[q.id]=A.pct[q.id]||{})[k]=pr(arr,A.raw[q.id][k],low)})});
+    const fms=ps.map(q=>q.fm);
+    ps.forEach(q=>{let s=0,W=0;ADV[r].forEach(([k,,,w])=>{s+=A.pct[q.id][k]*w;W+=w});A.idx[q.id]=Math.round(s/W);A.fmPct[q.id]=pr(fms,q.fm)});
+    ps.slice().sort((a,b)=>A.idx[b.id]-A.idx[a.id]).forEach((q,i)=>A.rank[q.id]=[i+1,ps.length]);
+  });
+  return _adv=A;
+}
+function adv(p){const A=advAll();return A.raw[p.id]?{raw:A.raw[p.id],pct:A.pct[p.id],idx:A.idx[p.id],fmPct:A.fmPct[p.id],rank:A.rank[p.id]}:null}
+function fmtAdv(v,f){return f==='pct'?Math.round(v)+'%':f==='d0'?Math.round(v):f==='d2'?v.toFixed(2).replace('.',','):f==='int'?Math.round(v):f==='sgn'?(v>0?'+':'')+v.toFixed(1).replace('.',','):v.toFixed(1).replace('.',',')}
+function playStyle(p){
+  const a=adv(p);if(!a)return'';const P=a.pct,mr=mroles(p);
+  if(p.role==='P')return P.savePct>=70&&P.passPct>=65?'Para tanto ed è bravo coi piedi':P.savePct>=70?'Para tanto':P.passPct>=70?'Bravo coi piedi':'Portiere essenziale';
+  if(p.role==='D'){const c=mr.some(x=>x==='Dc'||x==='B');
+    if(P.passPct>=65&&(c||P.key90>=60))return c?'Difensore che imposta':'Terzino di spinta e qualità';
+    if(!c&&P.key90>=65)return'Terzino di spinta';
+    if(P.defAct90>=65||P.aerial90>=65)return'Incontrista, forte nei duelli';return'Difensore equilibrato'}
+  if(p.role==='C'){if(mr.includes('M')&&P.passPct>=65)return'Regista';if(P.key90>=70||P.bcc>=70)return'Rifinitore';if(P.drib90>=70)return'Incursore palla al piede';if(P.defAct90>=70)return'Mediano di rottura';return'Centrocampista box-to-box'}
+  if(P.xg90>=70&&P.sotPct>=55)return'Finalizzatore';if(P.key90>=65)return'Attaccante che crea gioco';if(P.drib90>=70)return'Ala dribblatrice';return'Attaccante di movimento';
+}
+function advComment(p){
+  const a=adv(p);if(!a)return'';const defs=ADV[p.role],items=defs.map(([k,l,f])=>({k,l,f,v:a.raw[k],pc:a.pct[k]}));
+  const top=items.filter(x=>x.pc>=75).sort((x,y)=>y.pc-x.pc).slice(0,2),low=items.filter(x=>x.pc<=25).sort((x,y)=>x.pc-y.pc)[0],out=[];
+  if(top.length)out.push('Punti forti: '+top.map(x=>`${x.l[0].toLowerCase()+x.l.slice(1)} ${fmtAdv(x.v,x.f)}${PER_SEASON.has(x.k)?'':' a partita'} (meglio del ${x.pc}% del ruolo)`).join('; ')+'.');
+  if(low)out.push(`Punto debole: ${low.l[0].toLowerCase()+low.l.slice(1)} (${low.pc}° percentile).`);
+  const gap=a.idx-a.fmPct;
+  if(gap>=15)out.push('Gioca meglio di quanto dica la sua fantamedia: possibile margine di crescita.');
+  else if(gap<=-15)out.push('Rende al fantacalcio più di quanto dicano le sue statistiche di gioco: occhio a un calo.');
+  return out.join(' ');
+}
+function advBlock(p){
+  const a=adv(p);if(!a)return'';const RN={P:'portieri',D:'difensori',C:'centrocampisti',A:'attaccanti'}[p.role];
+  return `<div class="season"><div class="seasonhead"><span class="lab">Profilo tecnico 2025/26</span><span class="tag">dati di esempio</span></div>
+    <p class="style"><b>${esc(playStyle(p))}</b> · Indice qualità <b>${a.idx}</b>/100 <span class="muted">(${a.rank[0]}° su ${a.rank[1]} ${RN})</span></p>
+    <div class="metrics">${ADV[p.role].map(([k,l,f])=>{const pc=a.pct[k];const col=pc>=70?'var(--ok)':pc<=30?'var(--bad)':'var(--muted)';
+      return `<div class="mt"><span class="ml">${l}${PER_SEASON.has(k)?'':' <small>/90\'</small>'}</span><b>${fmtAdv(a.raw[k],f)}</b><span class="mb"><i style="width:${pc}%;background:${col}"></i></span><span class="mp" style="color:${col}">${pc}°</span></div>`}).join('')}</div>
+    <p class="comment">${esc(advComment(p))}</p>
+    <p class="small muted">Il numero a destra è il percentile: 80° significa meglio dell'80% dei ${RN}.</p></div>`;
+}
+
 function statsLine(p){const st=season(p);if(!st)return'';return p.role==='P'?`FM ${p.fm.toFixed(2)} · ${st.pres} pres · ${st.cs} porte inviolate`:`FM ${p.fm.toFixed(2)} · ${st.pres} pres · ${st.g} gol · ${st.a} assist`}
 
 /* ---------- Ricerca con autocompletamento ---------- */
@@ -1005,7 +1111,7 @@ function renderTargets(){
     const sim=similar(p),pa=pairings(p),s=saleOf(p.id),ss=suggestedSlot(p);
     return `<div class="trow">
       <div class="trow-h"><span class="chip ${p.role}">${p.role}</span><span class="nm" style="flex:none">${esc(p.name)} <span class="muted small">${esc(p.team)}${isMantra()?' · '+mroles(p).join('/'):''}</span></span>
-        <span class="tstats">${esc(statsLine(p))}</span>
+        <span class="tstats">${esc(statsLine(p))}${adv(p)?` · <b>${esc(playStyle(p))}</b> · indice ${adv(p).idx}`:''}</span>
         <span class="muted small">${s?'venduto · '+s.price+' cr':'~'+fairOf(p)+' cr'}</span>
         <button class="xbtn" type="button" data-rm="${p.id}" aria-label="Rimuovi ${esc(p.name)}">✕</button></div>
       <div class="trow-h"><div class="seg small" data-slot="${p.id}">${[1,2,3,4].map(k=>`<button type="button" data-val="${k}" aria-pressed="${t.slot===k}" class="${k===ss?'sugg-slot':''}"${k===ss?' title="Slot suggerito dai numeri"':''}>${k===4?'4°+':k+'°'}</button>`).join('')}</div>
@@ -1107,6 +1213,7 @@ function renderCard(){
         ${seasonBlock(p)}
       </div>
     </div>
+    ${advBlock(p)}
     ${projBlock(p)}
     ${s?'':`<p class="place">${esc(ev.place||'')}</p>`}
     ${s?'':`<ul class="reasons">${ev.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
