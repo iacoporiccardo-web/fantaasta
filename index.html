@@ -160,7 +160,17 @@ tr:last-child td{border-bottom:0}
 .num .val{font:700 2rem/1 var(--f-display)}
 .num .val small{font-size:.95rem;color:var(--muted);margin-left:2px}
 .num.main .val{color:var(--accent)}
-.cardgrid{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:14px;align-items:start}
+.cardgrid{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:start}
+.season{display:flex;flex-direction:column;gap:8px}
+.seasonhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:1px 6px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.kv div{background:var(--bg);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;min-width:0}
+.kv span{font-size:.76rem;color:var(--muted);font-weight:600;white-space:nowrap}
+.kv b{font:700 1.25rem/1.1 var(--f-display)}
+.comment{font-size:.92rem}
+.rivals{display:flex;flex-direction:column;gap:3px}
+.tstats{flex:1;min-width:0;color:var(--muted);font-size:.85rem}
 @media (max-width:520px){.cardgrid{grid-template-columns:minmax(0,1fr)}.pitchbox{max-width:300px}}
 .pitchbox{display:flex;flex-direction:column;gap:4px}
 .pitchbox svg{width:100%;height:auto;display:block;border-radius:6px}
@@ -241,7 +251,7 @@ tr:last-child td{border-bottom:0}
           </select>
         </div>
         <div class="field"><label for="f-data">Data dell'asta</label><input id="f-data" type="date" data-bind="config.data"></div>
-        <div class="field"><label for="f-part">Partecipanti</label><input id="f-part" type="number" min="4" max="14" data-bind="config.partecipanti"></div>
+        <div class="field"><label for="f-part">Partecipanti</label><input id="f-part" type="number" min="2" max="14" data-bind="config.partecipanti"></div>
         <div class="field"><label for="f-budget">Crediti a testa</label><input id="f-budget" type="number" min="100" step="10" data-bind="config.budget"></div>
       </div>
     </div>
@@ -496,7 +506,15 @@ function evaluate(p){
   const need=macroNeed(r),roleLeft=need-mine.length;
   const cap=maxBid(0),tr=trend(r),fair=fairOf(p),cr=credits(0),left=slotsLeft(0);
   const out={fair,deal:Math.max(1,Math.round(fair*.75)),max:0,verdict:'lascia',reasons:[],place:'',rivals:[]};
-  out.rivals=teams().map((nm,i)=>({nm,i})).filter(t=>t.i>0&&canBuy(t.i,r)&&maxBid(t.i)>=fair).map(t=>t.nm);
+  out.riv={in:[],low:[],out:[]};
+  teams().forEach((nm,i)=>{if(!i)return;const mb=maxBid(i);
+    if(roster(i).length>=capacity())out.riv.out.push(`${nm} (rosa piena)`);
+    else if(!canBuy(i,r))out.riv.out.push(`${nm} (${ROLE_NAME[r].toLowerCase()} al completo)`);
+    else if(mb<1)out.riv.out.push(`${nm} (crediti finiti)`);
+    else if(mb<fair)out.riv.low.push({nm,mb});
+    else out.riv.in.push({nm,mb});});
+  out.riv.in.sort((a,b)=>b.mb-a.mb);out.riv.low.sort((a,b)=>b.mb-a.mb);
+  out.rivals=out.riv.in.map(t=>t.nm);
   const R=out.reasons;
   if(!canBuy(0,r)){out.verdict='pieno';R.push(roster(0).length>=capacity()?`La tua rosa è al completo (${me.length} giocatori).`:`Hai già ${roleLimit(r)} ${ROLE_NAME[r].toLowerCase()}: il massimo previsto.`);return out}
   if(cap<1){R.push('Non hai più crediti da spendere.');return out}
@@ -609,24 +627,47 @@ function coach(){
 
 /* ---------- Campo ---------- */
 function pitch(p){
-  const on=new Set(mroles(p)),Y=y=>y*.64;
+  const on=new Set(mroles(p)),X=x=>x+4,Y=y=>4+y*.64,L='var(--pitch-line)';
   let dots='';
-  MROLES.forEach(r=>PITCH_POS[r].forEach(([x,y])=>{
-    if(on.has(r))return;
-    dots+=`<circle cx="${x}" cy="${Y(y)}" r="1.6" fill="var(--pitch-dot)"/>`;
-  }));
+  MROLES.forEach(r=>{if(on.has(r))return;PITCH_POS[r].forEach(([x,y])=>{dots+=`<circle cx="${X(x)}" cy="${Y(y)}" r="1.8" fill="var(--pitch-dot)"/>`})});
   MROLES.forEach(r=>{if(!on.has(r))return;PITCH_POS[r].forEach(([x,y])=>{
-    dots+=`<circle cx="${x}" cy="${Y(y)}" r="3.4" fill="var(--r${MROLE_MACRO[r]})" stroke="var(--surface)" stroke-width=".8"/><text x="${x}" y="${Y(y)-4.6}" text-anchor="middle" font-size="4.2" font-weight="700" fill="var(--ink)" font-family="Barlow,system-ui,sans-serif">${r}</text>`;
+    dots+=`<circle cx="${X(x)}" cy="${Y(y)}" r="5.8" fill="var(--r${MROLE_MACRO[r]})" stroke="var(--surface)" stroke-width="1"/><text x="${X(x)}" y="${Y(y)+1.9}" text-anchor="middle" font-size="${r.length>2?4.3:5.4}" font-weight="700" fill="#fff" font-family="Barlow Condensed,Barlow,system-ui,sans-serif">${r}</text>`;
   })});
-  return `<svg viewBox="0 0 100 64" role="img" aria-label="Posizioni in campo: ${mroles(p).map(r=>MROLE_NAME[r]).join(', ')}">
-    <rect x="0.5" y="0.5" width="99" height="63" rx="2" fill="var(--pitch)" stroke="var(--pitch-line)"/>
-    <line x1="50" y1="0.5" x2="50" y2="63.5" stroke="var(--pitch-line)" stroke-width=".6"/>
-    <circle cx="50" cy="32" r="7" fill="none" stroke="var(--pitch-line)" stroke-width=".6"/>
-    <rect x="0.5" y="17" width="13" height="30" fill="none" stroke="var(--pitch-line)" stroke-width=".6"/>
-    <rect x="86.5" y="17" width="13" height="30" fill="none" stroke="var(--pitch-line)" stroke-width=".6"/>
-    <path d="M96 10 l3 3 l-3 3" fill="none" stroke="var(--pitch-line)" stroke-width=".8"/>
+  return `<svg viewBox="0 0 108 72" role="img" aria-label="Posizioni in campo: ${mroles(p).map(r=>MROLE_NAME[r]).join(', ')}">
+    <rect x="0" y="0" width="108" height="72" rx="3" fill="var(--pitch)"/>
+    <rect x="4" y="4" width="100" height="64" fill="none" stroke="${L}" stroke-width=".7"/>
+    <line x1="54" y1="4" x2="54" y2="68" stroke="${L}" stroke-width=".7"/>
+    <circle cx="54" cy="36" r="7" fill="none" stroke="${L}" stroke-width=".7"/>
+    <rect x="4" y="21" width="13" height="30" fill="none" stroke="${L}" stroke-width=".7"/>
+    <rect x="91" y="21" width="13" height="30" fill="none" stroke="${L}" stroke-width=".7"/>
+    <path d="M58 1.4 h8 l-1.6 -1" fill="none" stroke="${L}" stroke-width=".6"/>
     ${dots}</svg>`;
 }
+
+/* ---------- Statistiche della stagione precedente (generate per il prototipo: NON sono dati reali) ---------- */
+function h01(t){let h=2166136261;for(const ch of t){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return((h>>>0)%1000)/1000}
+function cap(t){return t[0].toUpperCase()+t.slice(1)}
+function season(p){
+  if(p.custom)return null;
+  const j=h01(p.id)-.5,pres=Math.max(0,Math.min(38,Math.round(38*p.tit/100*.92+j*5)));
+  if(p.role==='P'){return{pres,gs:Math.max(0,Math.round(pres*(1.55-(p.fm-4.6)*.75)+j*3)),cs:Math.max(0,Math.round(pres*(.18+(p.fm-4.6)*.22)+j*2)),mv:6+(p.fm-5)*.5}}
+  const k={A:[.33,.1,5.9],C:[.18,.22,5.8],D:[.08,.18,5.8]}[p.role],ex=Math.max(0,p.fm-k[2]);
+  return{pres,g:Math.max(0,Math.round(pres*ex*k[0]+j*2)),a:Math.max(0,Math.round(pres*ex*k[1]+j*1.5)),mv:6+(p.fm-6.1)*.3};
+}
+function roleFm(r){const a=all().filter(q=>q.role===r&&!q.custom&&q.tit>=50).map(q=>q.fm).sort((x,y)=>y-x);return{avg:a.reduce((t,x)=>t+x,0)/a.length,arr:a}}
+function commento(p){
+  const st=season(p);if(!st)return'Giocatore aggiunto a mano: nessuna statistica disponibile.';
+  const rf=roleFm(p.role),rank=rf.arr.filter(x=>x>p.fm).length,top=rank/rf.arr.length,out=[];
+  const lvl=top<.1?'fantamedia tra le migliori del ruolo':top<.3?'fantamedia da fascia alta del ruolo':p.fm>=rf.avg?`fantamedia sopra la media del ruolo (${rf.avg.toFixed(2)})`:`fantamedia sotto la media del ruolo (${rf.avg.toFixed(2)})`;
+  const imp=st.pres>=32?`titolare fisso con ${st.pres} presenze`:st.pres>=24?`${st.pres} presenze, quasi sempre in campo`:st.pres>=14?`solo ${st.pres} presenze, spesso in rotazione`:`appena ${st.pres} presenze, poco impiegato`;
+  out.push(cap(imp)+', '+lvl+'.');
+  if(p.role==='P')out.push(`${st.cs} porte inviolate e ${st.gs} gol subiti (${(st.gs/Math.max(1,st.pres)).toFixed(2).replace('.',',')} a partita).`);
+  else if(p.role==='A')out.push(st.g?`${st.g} gol e ${st.a} assist: un gol ogni ${(st.pres/st.g).toFixed(1).replace('.',',')} partite.`:'Nessun gol: pochi bonus garantiti.');
+  else out.push(st.g+st.a>=10?`${st.g} gol e ${st.a} assist: tanti bonus per un ${ROLE_ONE[p.role]}.`:st.g+st.a>=4?`${st.g} gol e ${st.a} assist: bonus nella norma.`:`Pochi bonus (${st.g} gol, ${st.a} assist): vale soprattutto per la sufficienza.`);
+  if(p.rig)out.push('Rigorista: bonus extra potenziali.');
+  return out.join(' ');
+}
+function statsLine(p){const st=season(p);if(!st)return'';return p.role==='P'?`FM ${p.fm.toFixed(2)} · ${st.pres} pres · ${st.cs} porte inviolate`:`FM ${p.fm.toFixed(2)} · ${st.pres} pres · ${st.g} gol · ${st.a} assist`}
 
 /* ---------- Ricerca con autocompletamento ---------- */
 function search(q){
@@ -735,7 +776,8 @@ function renderTargets(){
   box.innerHTML=state.targets.map(t=>{const p=getP(t.id);if(!p)return'';
     const sim=similar(p),pa=pairings(p),s=saleOf(p.id),ss=suggestedSlot(p);
     return `<div class="trow">
-      <div class="trow-h"><span class="chip ${p.role}">${p.role}</span><span class="nm">${esc(p.name)} <span class="muted small">${esc(p.team)}${isMantra()?' · '+mroles(p).join('/'):''}</span></span>
+      <div class="trow-h"><span class="chip ${p.role}">${p.role}</span><span class="nm" style="flex:none">${esc(p.name)} <span class="muted small">${esc(p.team)}${isMantra()?' · '+mroles(p).join('/'):''}</span></span>
+        <span class="tstats">${esc(statsLine(p))}</span>
         <span class="muted small">${s?'venduto · '+s.price+' cr':'~'+fairOf(p)+' cr'}</span>
         <button class="xbtn" type="button" data-rm="${p.id}" aria-label="Rimuovi ${esc(p.name)}">✕</button></div>
       <div class="trow-h"><div class="seg small" data-slot="${p.id}">${[1,2,3,4].map(k=>`<button type="button" data-val="${k}" aria-pressed="${t.slot===k}" class="${k===ss?'sugg-slot':''}"${k===ss?' title="Slot suggerito dai numeri"':''}>${k===4?'4°+':k+'°'}</button>`).join('')}</div>
@@ -789,6 +831,13 @@ function renderAsta(){
   document.getElementById('randroles').innerHTML=[['','Tutti'],...ROLES.map(r=>[r,r])].map(([v,l])=>`<button type="button" data-rr="${v}" aria-pressed="${state.randRole===v}">${l}</button>`).join('');
   renderCard();renderCoach();renderSide();renderLog();tick();
 }
+function seasonBlock(p){
+  const st=season(p);
+  const kv=st?(p.role==='P'?[['Presenze',st.pres],['Porte inviolate',st.cs],['Gol subiti',st.gs]]:[['Presenze',st.pres],['Gol',st.g],['Assist',st.a]]).concat([['Media voto',st.mv.toFixed(2)],['Fantamedia',p.fm.toFixed(2)],['Titolarità',p.tit+'%']]):[];
+  return `<div class="season"><div class="seasonhead"><span class="lab">Stagione 2025/26</span><span class="tag">dati di esempio</span></div>
+    ${st?`<div class="kv">${kv.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`:''}
+    <p class="comment">${esc(commento(p))}</p></div>`;
+}
 function renderCoach(){document.getElementById('coach').innerHTML=`<h3>Il punto della situazione</h3><ul>${coach().map(x=>`<li>${x}</li>`).join('')}</ul>`}
 function renderCard(){
   const card=document.getElementById('card');
@@ -813,12 +862,14 @@ function renderCard(){
     <div class="cardgrid">
       <div class="pitchbox">${pitch(p)}<span class="small muted">${mroles(p).map(r=>`<b style="color:var(--ink)">${r}</b> ${MROLE_NAME[r]}`).join(' · ')}</span></div>
       <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
-        <div class="stats"><span>Fantamedia <b>${p.fm.toFixed(2)}</b></span><span>Titolarità <b>${p.tit}%</b></span><span>Rigorista <b>${p.rig?'Sì':'No'}</b></span></div>
+        ${seasonBlock(p)}
         ${s?'':`<p class="place">${esc(ev.place||'')}</p>`}
       </div>
     </div>
     ${s?'':`<ul class="reasons">${ev.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-    <p class="small muted">${ev.rivals.length?'Possono contendertelo: '+ev.rivals.map(esc).join(', ')+'.':'Nessun avversario può arrivare al prezzo atteso.'}</p>
+    <div class="rivals small">${ev.riv.in.length?`<p><b>Possono contendertelo:</b> ${ev.riv.in.map(t=>`${esc(t.nm)} <span class="muted">fino a ${t.mb}</span>`).join(', ')}.</p>`:'<p><b>Nessun avversario può arrivare al prezzo atteso.</b></p>'}
+    ${ev.riv.low.length?`<p class="muted">Arrivano solo fino a: ${ev.riv.low.map(t=>`${esc(t.nm)} ${t.mb} cr`).join(', ')}.</p>`:''}
+    ${ev.riv.out.length?`<p class="muted">Fuori dai giochi: ${ev.riv.out.map(esc).join(', ')}.</p>`:''}</div>
     ${alts.length?`<div class="sugg"><b>Se sale troppo:</b>${alts.map(q=>`<button type="button" class="pill" data-pick="${q.id}">${esc(q.name)} · ~${fairOf(q)}</button>`).join('')}</div>`:''}
     <div class="buy">
       <span class="lab">Chi l'ha preso?</span>
