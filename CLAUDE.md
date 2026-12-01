@@ -48,6 +48,7 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 ## Layout Asta live (1/12) – deciso con Iacopo da schizzo
 - Su computer (≥1100px) tutta l'asta in UNA schermata, niente scroll di pagina: colonna sinistra larga (probabilità di vittoria, giocatore chiamato, scheda giocatore, statistiche avanzate chiuse in fondo), colonna centrale (avversari + andamento, punto della situazione), colonna destra (la tua rosa con scheda "Formazione ideale", ultimi acquisti). Ogni riquadro scorre da sé; nella scheda la barra "Chi l'ha preso?" resta fissa in basso.
 - Su telefono le colonne si impilano.
+- Scheda giocatore (1/12, secondo schizzo): SENZA scroll. Riga 1: nome/squadra/slot/etichetta + offri fino a, affare sotto, prezzo atteso + verdetto. Riga 2: impatto sulla vittoria | campo + proiezione (FM attesa, presenze, valore). Riga 3: titolare/2 motivi + "possono contendertelo" | stagione (6 numeri + segnali). In fondo la barra acquisto. "Come l'ho calcolato", sensazioni, tutti i motivi e statistiche avanzate stanno nel riquadro chiuso sotto la scheda. Principio: schermata d'asta snella.
 
 ## Decisioni UI (30/11)
 - Non sommergere l'utente di statistiche: nella scheda in primo piano solo stile di gioco + indice qualità; il profilo tecnico completo sta in "Statistiche avanzate", chiuso, in fondo alla scheda.

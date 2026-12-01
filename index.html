@@ -142,6 +142,38 @@ tr:last-child td{border-bottom:0}
 .cc-left,.cc-right{display:flex;flex-direction:column;gap:10px;min-width:0}
 .pitchbox{max-width:300px}
 .advpanel summary{cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.winwrap{display:flex;align-items:center;gap:12px;min-width:0}
+.winlab{flex:none;max-width:90px;line-height:1.2}
+.winwrap .winrow{flex:1;min-width:0}
+#advbody{display:flex;flex-direction:column;gap:12px}
+/* Scheda giocatore compatta: deve stare tutta nel riquadro, senza scorrere */
+.card .hd{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+.card .hd .who{grid-column:1/-1}
+.card .hd .verdict{grid-column:1/-1;justify-self:start}
+.card .hd .sold-banner{grid-column:1/-1}
+.card .lbl{color:var(--ink);font-weight:700}
+.g2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.pitchproj{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;align-items:start}
+.pitchproj .pitchbox{max-width:none}
+.projmini{display:flex;flex-direction:column;gap:4px}
+.projmini div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);padding:3px 0;font-size:.86rem}
+.projmini div span{color:var(--muted)}
+.projmini b{font:700 1.05rem var(--f-display)}
+.kv3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.kv3 div{background:var(--bg);border-radius:6px;padding:4px 7px;display:flex;flex-direction:column;min-width:0}
+.kv3 span{font-size:.7rem;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv3 b{font:700 1.08rem/1.15 var(--f-display)}
+.seasonmini{display:flex;flex-direction:column;gap:6px}
+.whybox{display:flex;flex-direction:column;gap:6px;min-width:0}
+.whybox .reasons{gap:3px;font-size:.88rem}
+.rivline{line-height:1.4}
+.card .impact p{margin:0}
+@media (min-width:700px){
+  .card .hd{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr)) auto}
+  .card .hd .who,.card .hd .verdict{grid-column:auto}
+  .card .hd .verdict{align-self:start}
+  .g2{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+}
 .advpanel[open] summary{margin-bottom:8px}
 @media (min-width:1100px){
   main.asta{padding-block:12px 12px}
@@ -155,8 +187,27 @@ tr:last-child td{border-bottom:0}
   .col-side #mine{flex:1 1 68%}.col-side .logpanel{flex:1 1 32%}
   .advpanel[open]{max-height:36%;display:flex;flex-direction:column}
   .cardcols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
-  .card .buy{position:sticky;bottom:-12px;background:var(--surface);margin:0 -14px -12px;padding:10px 14px 12px;z-index:1}
-  .wincell{padding:5px 10px}.wincell .wp{font-size:1.3rem}
+  .card .buy{margin-top:auto;border-top:1px solid var(--line);padding-top:8px}
+  .card{display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
+  .card::-webkit-scrollbar{display:none}
+  .card .kv3 b{font-size:1rem}.card .pitchproj{gap:8px}.card .projmini div{padding:2px 0}
+  .card .hd .num{padding:6px 10px}.card .hd .num .val{font-size:1.5rem}.card .hd .num .k{font-size:.66rem}
+  .card .who h2{font-size:1.6rem}
+  .card .impact{padding:8px 10px;gap:2px}.card .impact .imp-main{font-size:.95rem}.card .impact .imp-main b{font-size:1.15rem}
+  .card .place{font-size:.9rem}
+  .wincell{padding:4px 8px;flex-basis:80px;min-width:80px;gap:1px}.wincell .wp{font-size:1.15rem}.wincell .wn{font-size:.72rem}
+  .live .panel.tight{padding:8px 12px;gap:8px}
+  .advpanel{padding:8px 12px}
+  .col-main .callhead{flex-wrap:nowrap}
+  .col-main .callhead .pace{display:none}
+  .col-main .callhead>label{white-space:nowrap}
+  .col-main .callhead .callrow,.col-main .callhead .clock{flex-wrap:nowrap;gap:6px}
+  .col-main .callhead .seg{flex-wrap:nowrap}
+  .col-main .clock .t{font-size:1.25rem}
+  .card .buy{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  .card .buy #buyers{display:contents}
+  .card .buy .buyrow{display:contents}
+  .card .buy .buyrow .field label{display:none}
   main.asta{max-width:1720px}
   .live .panel>*{flex-shrink:0}
   .card .buy{gap:8px}
@@ -170,8 +221,6 @@ tr:last-child td{border-bottom:0}
   .card .buyrow .field input{width:80px}
   .col-mid table{font-size:.84rem}.col-mid td,.col-mid th{padding:6px 5px}
   .live .searchwrap input{padding:9px 12px;font-size:1.05rem}
-  .card .who h2{font-size:1.8rem}
-  .num .val{font-size:1.7rem}
 }
 .callhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .callrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -405,17 +454,17 @@ tr:last-child td{border-bottom:0}
         <div class="panel tight">
           <div class="callhead">
             <label for="q">Giocatore chiamato</label>
+            <div class="callrow">
+              <button class="btn ghost sm" id="rand" type="button">Estrai a caso</button>
+              <div class="seg small" id="randroles"></div>
+              <span class="pace" id="pace"></span>
+            </div>
             <div class="clock"><span class="run" id="clock-dot"></span><span class="t" id="clock">00:00:00</span><button type="button" class="btn quiet sm" id="clock-btn">Avvia</button></div>
           </div>
           <div class="searchwrap"><input id="q" autocomplete="off" placeholder="Scrivi le prime lettere, es. PES"><div id="qlist" class="optlist" hidden></div></div>
-          <div class="callrow">
-            <button class="btn ghost sm" id="rand" type="button">Estrai a caso</button>
-            <div class="seg small" id="randroles"></div>
-            <span class="pace" id="pace"></span>
-          </div>
         </div>
         <article class="panel card scroll" id="card" aria-live="polite"></article>
-        <details class="panel tight advpanel" id="advpanel" hidden><summary><span class="lab">Statistiche avanzate</span> <span class="small muted" id="advname"></span></summary><div id="advbody" class="scroll"></div></details>
+        <details class="panel tight advpanel" id="advpanel" hidden><summary><span class="lab">Dettagli, sensazioni e statistiche avanzate</span> <span class="small muted" id="advname"></span></summary><div id="advbody" class="scroll"></div></details>
       </div>
       <div class="col col-mid">
         <div class="panel scroll" id="others"></div>
@@ -900,8 +949,8 @@ function pct(x){return Math.round(x*100)+'%'}
 function renderWinbar(){
   const el=document.getElementById('winbar');
   const w=winProbs(null,null),tm=teams(),order=tm.map((nm,i)=>({nm,i,w:w[i]})).sort((a,b)=>b.w-a.w),mx=Math.max(...w,.01);
-  el.innerHTML=`<div class="callhead"><span class="lab">Probabilità di vincere la lega</span><span class="small muted">${state.sales.length?'aggiornata dopo ogni acquisto':'a inizio asta le differenze dipendono solo dal modulo'}</span></div>
-    <div class="winrow">${order.map(t=>`<div class="wincell${t.i===0?' me':''}"><span class="wn">${esc(t.nm)}</span><span class="wp">${pct(t.w)}</span><span class="wbar"><i style="width:${Math.round(t.w/mx*100)}%"></i></span></div>`).join('')}</div>`;
+  el.innerHTML=`<div class="winwrap"><span class="lab winlab" title="${state.sales.length?'Aggiornata dopo ogni acquisto':'A inizio asta le differenze dipendono solo dal modulo'}">Probabilità di vincere</span>
+    <div class="winrow">${order.map(t=>`<div class="wincell${t.i===0?' me':''}"><span class="wn">${esc(t.nm)}</span><span class="wp">${pct(t.w)}</span><span class="wbar"><i style="width:${Math.round(t.w/mx*100)}%"></i></span></div>`).join('')}</div></div>`;
 }
 /* Forza attesa (fantapunti a giornata) della formazione migliore: titolare × probabilità di giocare, più il miglior
    sostituto quando manca. Deterministica: serve per i prezzi limite, dove il rumore della simulazione darebbe fastidio. */
@@ -925,11 +974,11 @@ function renderImpact(pid,stage=1){
   const S0=strengths(null,pid),Sme=x=>strengths({team:0,p,price:x},pid)[0];
   const search=ok=>{if(ok(cap))return cap;if(!ok(1))return 0;let lo=1,hi=cap;while(hi-lo>1){const mid=Math.round((lo+hi)/2);if(ok(mid))lo=mid;else hi=mid}return lo};
   const be=search(x=>Sme(x)>=S0[0]);
-  L.push(be>=cap?`<p class="small">Rafforza la tua squadra a qualunque prezzo alla tua portata (fino a ${cap} cr).</p>`:be<1?'<p class="small">A nessun prezzo rafforza la tua squadra: i crediti ti servono di più altrove.</p>':`<p class="small">Conviene fino a <b>${be} cr</b>: oltre, i crediti che ti mancherebbero per il resto della rosa valgono più di lui.</p>`);
+  L.push(be>=cap?`<p class="small">Rafforza la tua squadra a qualunque prezzo alla tua portata (fino a ${cap} cr).</p>`:be<1?'<p class="small">A nessun prezzo rafforza la tua squadra: i crediti ti servono di più altrove.</p>':`<p class="small">Conviene fino a <b>${be} cr</b>: oltre, ti indebolisci nel resto della rosa.</p>`);
   if(worst&&worst.d>=.03){
     const Sr=strengths({team:worst.i,p,price:fair},pid),gain=Sr[worst.i]-S0[worst.i];
     const bl=search(x=>S0[0]-Sme(x)<=gain);
-    if(bl>be)L.push(`<p class="block">Per non regalarlo a ${esc(tm[worst.i])} puoi spingerti fino a ${bl} cr: indebolisci te stesso meno di quanto rafforzeresti lui.</p>`);
+    if(bl>be)L.push(`<p class="block">Per non regalarlo a ${esc(tm[worst.i])}: fino a ${bl} cr.</p>`);
   }
   box.innerHTML=`<span class="lab">Impatto sulla vittoria</span>${L.join('')}`;
 }
@@ -1322,7 +1371,7 @@ setInterval(tick,1000);
 
 /* ---------- 3. Asta live ---------- */
 function renderAsta(){
-  document.getElementById('rand').textContent=state.config.tipoAsta==='random'?'Estrai il prossimo':'Simula una chiamata';
+  document.getElementById('rand').textContent=state.config.tipoAsta==='random'?'Estrai il prossimo':'Simula chiamata';
   document.getElementById('randroles').innerHTML=[['','Tutti'],...ROLES.map(r=>[r,r])].map(([v,l])=>`<button type="button" data-rr="${v}" aria-pressed="${state.randRole===v}">${l}</button>`).join('');
   renderCard();renderCoach();renderSide();renderXI();renderLog();tick();
   clearTimeout(window._wt);window._wt=setTimeout(()=>{renderWinbar();if(state.current)renderImpact(state.current)},30);
@@ -1330,8 +1379,7 @@ function renderAsta(){
 function projBlock(p){
   const pr=proj(p),M=model(),inf=inflation(),tags=(state.tags&&state.tags[p.id])||[];
   return `<div class="season"><div class="seasonhead"><span class="lab">Proiezione 2026/27</span></div>
-    <div class="kv"><div><span>FM attesa</span><b>${pr.fm.toFixed(2)}</b></div><div><span>Presenze attese</span><b>${Math.round(pr.pres)}</b></div><div><span>Valore base</span><b>${Math.round(val(p))} cr</b></div></div>
-    <details class="why"><summary>Come l'ho calcolato</summary><ul>
+    <details class="why" open><summary>Come l'ho calcolato</summary><ul>
       ${pr.adj.map(a=>`<li>${esc(a.l)}${a.v?` <b>${esc(a.v)}</b>`:''}</li>`).join('')}
       ${p.custom?'':`<li>Rimpiazzo nel ruolo con ${n()} squadre: FM ${M.rep[p.role].toFixed(2)}. Punti sopra il rimpiazzo: <b>${Math.round(M.vorp[p.id])}</b></li><li>Valore: ${Math.round(WEIGHT_NUM*100)}% numeri, ${Math.round((1-WEIGHT_NUM)*100)}% mercato</li>`}
       <li>Inflazione attuale della lega: <b>${inf>=1?'+':''}${Math.round((inf-1)*100)}%</b>${Math.abs(trend(p.role)-1)>=.01?`, trend ${IN[p.role]} ${trend(p.role)>=1?'+':''}${Math.round((trend(p.role)-1)*100)}%`:''}</li>
@@ -1368,56 +1416,70 @@ function seasonBlock(p){
     ${p.giud?`<p class="comment"><b>Dicono i giornali:</b> ${esc(p.giud)}</p>`:''}</div>`;
 }
 function renderCoach(){document.getElementById('coach').innerHTML=`<h3>Il punto della situazione</h3><ul>${coach().map(x=>`<li>${x}</li>`).join('')}</ul>`}
+function projMini(p){
+  const pr=proj(p);
+  return `<div class="projmini"><span class="lab">Proiezione 2026/27</span>
+    <div><span>FM attesa</span><b>${pr.fm.toFixed(2)}</b></div><div><span>Presenze attese</span><b>${Math.round(pr.pres)}</b></div><div><span>Valore base</span><b>${Math.round(val(p))} cr</b></div></div>`;
+}
+function seasonMini(p){
+  const R=REAL[p.id];
+  if(R)return `<div class="seasonmini"><div class="seasonhead"><span class="lab">Stagione ${esc(R.stag)}</span><span class="tag real">dati reali</span></div>
+    <div class="kv3">${R.kv.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+    <div class="signals">${R.segnali.map(([t,c])=>`<span class="sig ${c}">${esc(t)}</span>`).join('')}</div></div>`;
+  const st=season(p);if(!st)return '<p class="small muted">Nessuna statistica: giocatore aggiunto a mano.</p>';
+  const kv=(p.role==='P'?[['Presenze',st.pres],['Porte inviolate',st.cs],['Gol subiti',st.gs]]:[['Presenze',st.pres],['Gol',st.g],['Assist',st.a]]).concat([['Media voto',st.mv.toFixed(2)],['Fantamedia',p.fm.toFixed(2)],['Titolarità',p.tit+'%']]);
+  return `<div class="seasonmini"><div class="seasonhead"><span class="lab">Stagione ${esc(p.hist?p.hist[p.hist.length-1].stag:'2025/26')}</span>${isSample()?'<span class="tag">dati di esempio</span>':''}</div>
+    <div class="kv3">${kv.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div></div>`;
+}
 function renderCard(){
-  const card=document.getElementById('card');
+  const card=document.getElementById('card'),ap=document.getElementById('advpanel');
   const p=state.current&&getP(state.current);
-  if(!p){document.getElementById('advpanel').hidden=true;card.innerHTML=`<div class="empty"><h2 style="color:var(--ink)">In attesa della prossima chiamata</h2><p>Scrivi le prime lettere del giocatore appena chiamato e scegli dalla lista: ti dico se puntare e fino a quanto.</p></div>`;return}
+  if(!p){ap.hidden=true;card.innerHTML=`<div class="empty"><h2 style="color:var(--ink)">In attesa della prossima chiamata</h2><p>Scrivi le prime lettere del giocatore appena chiamato e scegli dalla lista: ti dico se puntare e fino a quanto.</p></div>`;return}
   const s=saleOf(p.id),tm=teams(),ev=evaluate(p);
   const vl={punta:'Punta',valuta:'Valuta',lascia:'Lascia',pieno:'Rosa piena'}[ev.verdict];
-  const alts=ev.verdict==='lascia'||ev.verdict==='valuta'?similar(p,3):[];
-  const ss=suggestedSlot(p);
+  const ss=suggestedSlot(p),label=REAL[p.id]?REAL[p.id].label:(adv(p)?playStyle(p):'');
+  const top=ev.riv.in.slice(0,3),more=ev.riv.in.length-top.length;
+  const riv=[ev.riv.in.length?`<b>Possono contendertelo:</b> ${top.map(t=>`${esc(t.nm)} <span class="muted">fino a ${t.mb}</span>`).join(', ')}${more>0?` e altri ${more}`:''}.`:'<b>Nessun avversario può arrivare al prezzo atteso.</b>',
+    ev.riv.out.length?`<span class="muted">Fuori: ${ev.riv.out.length} (${ev.riv.out.map(x=>esc(x.split(' (')[0])).join(', ')}).</span>`:''].filter(Boolean).join(' ');
   card.innerHTML=`
-    <div class="ph">
+    <div class="hd">
       <div class="who"><h2><span class="chip ${p.role}">${p.role}</span>${esc(p.name)}</h2>
-        <span class="muted">${esc(p.team)} · ${slotLabel(ss)}${p.custom?' · aggiunto da te':''}</span>
-        ${REAL[p.id]?`<span class="stylechip"><b>${esc(REAL[p.id].label)}</b></span>`:adv(p)?`<span class="stylechip"><b>${esc(playStyle(p))}</b> · indice qualità ${adv(p).idx}</span>`:''}</div>
-      ${s?'':`<span class="verdict v-${ev.verdict}">${vl}</span>`}
-    </div>
-    ${s?`<div class="sold-banner"><span>Venduto a <b>${esc(tm[s.team]||'?')}</b> per <b>${s.price} cr</b></span><button type="button" class="linkbtn" data-undo="${s.t}">Annulla vendita</button></div>`:`
-    <div class="nums">
+        <span class="muted small">${esc(p.team)} · ${slotLabel(ss)}${p.custom?' · aggiunto da te':''}${label?` · <b class="lbl">${esc(label)}</b>`:''}</span></div>
+      ${s?`<div class="sold-banner"><span>Venduto a <b>${esc(tm[s.team]||'?')}</b> per <b>${s.price} cr</b></span><button type="button" class="linkbtn" data-undo="${s.t}">Annulla vendita</button></div>`:`
       <div class="num main"><span class="k">Offri fino a</span><span class="val">${ev.verdict==='pieno'?'—':ev.max}<small>${ev.verdict==='pieno'?'':'cr'}</small></span></div>
       <div class="num"><span class="k">Affare sotto</span><span class="val">${ev.deal}<small>cr</small></span></div>
       <div class="num"><span class="k">Prezzo atteso</span><span class="val">${ev.fair}<small>cr</small></span></div>
+      <span class="verdict v-${ev.verdict}">${vl}</span>`}
     </div>
-`}
-    <div class="cardcols">
-      <div class="cc-left">
-        ${s?'':`<div class="impact" id="impact"><span class="lab">Impatto sulla vittoria</span><p class="small muted">Simulo la stagione…</p></div>
-        <p class="place">${esc(ev.place||'')}</p>
-        <ul class="reasons">${ev.reasons.slice(0,4).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-        ${ev.reasons.length>4?`<details class="why"><summary>Altri ${ev.reasons.length-4} motivi</summary><ul>${ev.reasons.slice(4).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
-        <div class="rivals small">${ev.riv.in.length?`<p><b>Possono contendertelo:</b> ${ev.riv.in.map(t=>`${esc(t.nm)} <span class="muted">fino a ${t.mb}</span>`).join(', ')}.</p>`:'<p><b>Nessun avversario può arrivare al prezzo atteso.</b></p>'}
-        ${ev.riv.low.length?`<p class="muted">Arrivano solo fino a: ${ev.riv.low.map(t=>`${esc(t.nm)} ${t.mb} cr`).join(', ')}.</p>`:''}
-        ${ev.riv.out.length?`<p class="muted">Fuori dai giochi: ${ev.riv.out.map(esc).join(', ')}.</p>`:''}</div>
-        ${alts.length?`<div class="sugg"><b>Se sale troppo:</b>${alts.map(q=>`<button type="button" class="pill" data-pick="${q.id}">${esc(q.name)} · ~${fairOf(q)}</button>`).join('')}</div>`:''}`}
-      </div>
-      <div class="cc-right">
-        <div class="pitchbox">${pitch(p)}<span class="small muted">${mroles(p).map(r=>`<b style="color:var(--ink)">${r}</b> ${MROLE_NAME[r]}`).join(' · ')}</span></div>
-        ${seasonBlock(p)}
-        ${projBlock(p)}
-      </div>
+    <div class="g2">
+      ${s?'<div></div>':`<div class="impact" id="impact"><span class="lab">Impatto sulla vittoria</span><p class="small muted">Simulo la stagione…</p></div>`}
+      <div class="pitchproj"><div class="pitchbox">${pitch(p)}</div>${projMini(p)}</div>
     </div>
-    ${s?'':`    <div class="buy">
+    <div class="g2">
+      <div class="whybox">${s?'':`<p class="place">${esc(ev.place||'')}</p>
+        <ul class="reasons">${ev.reasons.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+        <p class="small rivline">${riv}</p>`}</div>
+      ${seasonMini(p)}
+    </div>
+    ${s?'':`<div class="buy">
       <div class="seg" id="buyers"><span class="lab" style="align-self:center;margin-right:4px">Chi l'ha preso?</span>${tm.map((nm,i)=>`<button type="button" data-buyer="${i}" aria-pressed="${ui.buyer===i}">${esc(nm)}</button>`).join('')}</div>
       <div class="buyrow">
-        <div class="field"><label for="price">Prezzo finale</label><input id="price" type="number" min="1" inputmode="numeric" value="${esc(ui.price)}" placeholder="${ev.fair}" aria-label="Prezzo finale"></div>
+        <div class="field"><label for="price">Prezzo finale</label><input id="price" type="number" min="1" inputmode="numeric" value="${esc(ui.price)}" placeholder="${ev.fair}"></div>
         <button type="button" class="btn" id="register">Registra acquisto</button>
         <button type="button" class="btn quiet" id="skip">Invenduto</button>
+        ${ui.err?`<span class="err">${esc(ui.err)}</span>`:''}
       </div>
-      ${ui.err?`<p class="err">${esc(ui.err)}</p>`:''}
     </div>`}`;
-  const ap=document.getElementById('advpanel');
-  if(adv(p)){ap.hidden=false;document.getElementById('advname').textContent=p.name;document.getElementById('advbody').innerHTML=advBlock(p)}else ap.hidden=true;
+  /* Riquadro chiuso in fondo: tutti i motivi, alternative, come è calcolata la proiezione, sensazioni, statistiche avanzate */
+  const alts=ev.verdict==='lascia'||ev.verdict==='valuta'?similar(p,3):[];
+  ap.hidden=false;document.getElementById('advname').textContent=p.name;
+  document.getElementById('advbody').innerHTML=`
+    ${!s&&ev.reasons.length>2?`<div class="season"><span class="lab">Tutti i motivi</span><ul class="reasons">${ev.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+    ${alts.length?`<div class="sugg"><b>Se sale troppo:</b>${alts.map(q=>`<button type="button" class="pill" data-pick="${q.id}">${esc(q.name)} · ~${fairOf(q)}</button>`).join('')}</div>`:''}
+    ${projBlock(p)}
+    ${!REAL[p.id]&&season(p)?`<p class="comment">${esc(commento(p))}</p>`:''}
+    ${p.giud?`<p class="comment"><b>Dicono i giornali:</b> ${esc(p.giud)}</p>`:''}
+    ${adv(p)?advBlock(p):''}`;
 }
 function renderSide(){
   const c=state.config,tm=teams(),my=roster(0),cap=capacity();
