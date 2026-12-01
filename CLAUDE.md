@@ -50,6 +50,12 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Su telefono le colonne si impilano.
 - Scheda giocatore (1/12, secondo schizzo): SENZA scroll. Riga 1: nome/squadra/slot/etichetta + offri fino a, affare sotto, prezzo atteso + verdetto. Riga 2: impatto sulla vittoria | campo + proiezione (FM attesa, presenze, valore). Riga 3: titolare/2 motivi + "possono contendertelo" | stagione (6 numeri + segnali). In fondo la barra acquisto. "Come l'ho calcolato", sensazioni, tutti i motivi e statistiche avanzate stanno nel riquadro chiuso sotto la scheda. Principio: schermata d'asta snella.
 
+## v0.9 (1/12)
+- Prezzi unificati: "Offri fino a" = `priceLimit(p)`, il prezzo più alto al quale la tua squadra finale (lui + resto della rosa completato con i crediti rimasti, ai prezzi attesi, `completeTeam`) è più forte di adesso; +15/10/5% se obiettivo da 1°/2°/3° slot; tetto alla puntata massima. "Affare sotto" = 75% del minore tra prezzo atteso e limite. "Prezzo atteso" = valore × inflazione × trend. Il riquadro impatto non ripete più il limite: mostra solo variazioni di probabilità e il prezzo per bloccare un rivale.
+- Avversari sintetici: righe ordinate per puntata massima, crediti, posti mancanti per ruolo (regge 9 avversari).
+- Grafica: stile svizzero (Vignelli/Noorda). Inter, nero su grigi caldi, ruoli pastello con testo nero, solo due colori di interfaccia (verde tenue = conviene, rosso mattone = attenzione). Azioni e selezioni in nero.
+- Da ricordare (Iacopo): il prezzo deve nascere dal ragionamento "budget per reparto + giocatori che servono per chiudere una rosa competitiva + statistiche della scorsa stagione".
+
 ## Decisioni UI (30/11)
 - Non sommergere l'utente di statistiche: nella scheda in primo piano solo stile di gioco + indice qualità; il profilo tecnico completo sta in "Statistiche avanzate", chiuso, in fondo alla scheda.
 
