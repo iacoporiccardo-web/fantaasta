@@ -45,6 +45,10 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - 5 giocatori (Svilar, Dimarco, McTominay, Lautaro, Malen) con dati 2026/27 dopo 13 giornate da fantacalcio.it e sintesi delle pagelle delle giornate 10-13 (oggetto `REAL`). Formato compatto deciso: UNA frase + 2-3 segnali brevi (verde/arancione), niente paragrafi.
 - Lezioni: dati oggettivi sparsi e incoerenti tra siti; lettura automatica delle pagelle con errori (voti doppi, giocatori mancanti) → serve script con controlli; ~1 pagina per squadra per giornata (~760 a stagione); servono 2-3 testate incrociate.
 
+## Layout Asta live (1/12) – deciso con Iacopo da schizzo
+- Su computer (≥1100px) tutta l'asta in UNA schermata, niente scroll di pagina: colonna sinistra larga (probabilità di vittoria, giocatore chiamato, scheda giocatore, statistiche avanzate chiuse in fondo), colonna centrale (avversari + andamento, punto della situazione), colonna destra (la tua rosa con scheda "Formazione ideale", ultimi acquisti). Ogni riquadro scorre da sé; nella scheda la barra "Chi l'ha preso?" resta fissa in basso.
+- Su telefono le colonne si impilano.
+
 ## Decisioni UI (30/11)
 - Non sommergere l'utente di statistiche: nella scheda in primo piano solo stile di gioco + indice qualità; il profilo tecnico completo sta in "Statistiche avanzate", chiuso, in fondo alla scheda.
 
