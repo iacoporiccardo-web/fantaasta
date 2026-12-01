@@ -150,10 +150,28 @@ tr:last-child td{border-bottom:0}
 .winwrap .winrow{flex:1;min-width:0}
 #advbody{display:flex;flex-direction:column;gap:12px}
 /* Scheda giocatore compatta: deve stare tutta nel riquadro, senza scorrere */
-.card .hd{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
-.card .hd .who{grid-column:1/-1}
-.card .hd .verdict{grid-column:1/-1;justify-self:start}
-.card .hd .sold-banner{grid-column:1/-1}
+.card .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:start}
+.card .hd .nums3,.card .hd .sold-banner{grid-column:1/-1}
+.card .who h2 .nm{min-width:0;overflow-wrap:anywhere;line-height:1.1}
+.nums3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.num .orig{font-size:.68rem;opacity:.75;margin-top:2px;line-height:1.25}
+.morehint{margin-top:auto;padding-top:4px}
+.buyline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.buyline .lab{margin-right:2px}
+.bchip{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 .86rem var(--f-body);padding:6px 10px;border-radius:4px;cursor:pointer}
+.bchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.buyline input{width:130px;padding:7px 9px}
+.buyline .btn{padding:7px 14px}
+.detail{margin-top:16px}
+.detailgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.dcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+@media (min-width:900px){.detailgrid{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.1fr)}}
+/* Barre di scorrimento sempre visibili e riconoscibili nei riquadri che scorrono */
+.scroll{scrollbar-width:thin;scrollbar-color:var(--muted) var(--surface-2)}
+.scroll::-webkit-scrollbar{width:9px;height:9px}
+.scroll::-webkit-scrollbar-track{background:var(--surface-2);border-radius:5px}
+.scroll::-webkit-scrollbar-thumb{background:var(--muted);border-radius:5px;border:2px solid var(--surface-2)}
+.scroll.more{box-shadow:inset 0 -18px 14px -14px rgba(0,0,0,.22)}
 .card .lbl{color:var(--ink);font-weight:700}
 .g2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
 .pitchproj{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;align-items:start}
@@ -172,9 +190,6 @@ tr:last-child td{border-bottom:0}
 .rivline{line-height:1.4}
 .card .impact p{margin:0}
 @media (min-width:700px){
-  .card .hd{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr)) auto}
-  .card .hd .who,.card .hd .verdict{grid-column:auto}
-  .card .hd .verdict{align-self:start}
   .g2{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
 }
 .advpanel[open] summary{margin-bottom:8px}
@@ -191,8 +206,7 @@ tr:last-child td{border-bottom:0}
   .advpanel[open]{max-height:36%;display:flex;flex-direction:column}
   .cardcols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
   .card .buy{margin-top:auto;border-top:1px solid var(--line);padding-top:8px}
-  .card{display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
-  .card::-webkit-scrollbar{display:none}
+  .card{display:flex;flex-direction:column;gap:8px}
   .card .kv3 b{font-size:1rem}.card .pitchproj{gap:8px}.card .projmini div{padding:2px 0}
   .card .hd .num{padding:6px 10px}.card .hd .num .val{font-size:1.5rem}.card .hd .num .k{font-size:.66rem}
   .card .who h2{font-size:1.6rem}
@@ -509,7 +523,7 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
           <div class="searchwrap"><input id="q" autocomplete="off" placeholder="Scrivi le prime lettere, es. PES"><div id="qlist" class="optlist" hidden></div></div>
         </div>
         <article class="panel card scroll" id="card" aria-live="polite"></article>
-        <details class="panel tight advpanel" id="advpanel" hidden><summary><span class="lab">Dettagli, sensazioni e statistiche avanzate</span> <span class="small muted" id="advname"></span></summary><div id="advbody" class="scroll"></div></details>
+        <div class="panel tight buypanel" id="buy" hidden></div>
       </div>
       <div class="col col-mid">
         <div class="panel scroll" id="others"></div>
@@ -523,6 +537,7 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
         </div>
       </div>
     </div>
+    <div class="panel detail" id="detail" hidden></div>
   </section>
 </main>
 
@@ -735,7 +750,7 @@ function inflation(){
 }
 
 /* Slot suggerito: posizione nella classifica del ruolo divisa per il numero di partecipanti */
-function suggestedSlot(p){const ranked=all().filter(q=>q.role===p.role&&!q.custom).sort((a,b)=>val(b)-val(a));const i=ranked.findIndex(q=>q.id===p.id);return i<0?4:Math.min(4,Math.floor(i/n())+1)}
+function suggestedSlot(p){return slotMap()[p.id]||4}
 function slotLabel(s){return s>=4?'4° slot o oltre':s+'° slot'}
 function mroles(p){return p.mantra&&p.mantra.length&&p.mantra[0]?p.mantra:[{P:'Por',D:'Dc',C:'C',A:'Pc'}[p.role]]}
 
@@ -822,19 +837,39 @@ function evaluate(p){
     R.push(`Alternative simili ancora libere: ${comps.length} (${comps.slice(0,3).map(q=>q.name).join(', ')}). Probabilità che almeno una ti arrivi più avanti: ${Math.round(P*100)}%.`);
     if(P<.35)f*=1.08;else if(P>.85)f*=.95;
   }
-  /* Prezzo limite: il prezzo più alto al quale, comprandolo, la tua squadra finale (lui + il resto della rosa completato
-     con i crediti che ti restano, ai prezzi attesi) è ancora più forte di adesso. Stesso calcolo dell'impatto sulla vittoria. */
-  const lim=priceLimit(p);out.be=lim;
-  let max=lim;
-  if(tg&&lim>0){const k={1:1.15,2:1.1,3:1.05}[tg.slot]||1;if(k>1){max=Math.round(lim*k);R.push(`Obiettivo da ${slotLabel(tg.slot)}: +${Math.round((k-1)*100)}% sul limite calcolato.`)}}
-  if(lim<1)R.unshift('A nessun prezzo rafforza la tua squadra: i crediti ti servono di più per il resto della rosa.');
+  /* Prezzo personale = miscela di due prezzi, con un peso che si sposta man mano che la tua rosa si riempie:
+     - PIANO: budget che hai dato al reparto nella Strategia, diviso per slot, corretto per la qualità del giocatore
+       rispetto agli altri della sua fascia e per l'inflazione dell'asta (planPrice);
+     - SQUADRA: prezzo più alto al quale la tua squadra finale (lui + resto della rosa completato con i crediti che
+       restano) è ancora più forte di adesso (priceLimit).
+     Rosa vuota: conta quasi solo il piano (90%). Rosa a metà: 50/50. Ultimi posti: decide la squadra (90%). */
+  const lim=priceLimit(p),plan=planPrice(p),prog=Math.min(1,me.length/Math.max(1,minSlots())),wt=Math.min(.9,.1+.8*prog);
+  out.be=lim;out.plan=plan;out.team=lim;out.wTeam=wt;
+  let max=Math.round((1-wt)*plan+wt*lim);
+  if(lim<1&&wt>=.5)R.unshift('Con la rosa che hai, a nessun prezzo rafforza la tua squadra: i crediti ti servono per gli altri posti.');
   if(max>cap){max=cap;R.push(`Puoi offrire al massimo ${cap} cr: tieni 1 cr per ogni posto ancora vuoto.`)}
-  out.max=max;out.deal=Math.max(1,Math.round(Math.min(fair,Math.max(1,lim))*.75));
+  out.max=max;out.deal=Math.max(1,Math.round(Math.min(fair,Math.max(1,max))*.75));
   if(left>1){const rest=cr-fair,avg=Math.round(rest/(left-1));R.push(`Se lo prendi a ${fair} cr ti restano ${rest} cr per ${left-1} posti (${avg} cr a posto).`)}
   const ratio=max/fair;
   out.verdict=max<1?'lascia':ratio>=1?'punta':ratio>=.85?'valuta':'lascia';
   if(!out.rivals.length&&out.verdict!=='lascia'&&fair>1)R.push('Nessun avversario ha crediti e posti per arrivare al prezzo atteso: prova a prenderlo all\'affare.');
   return out;
+}
+/* Pesi degli slot nel reparto: i titolari prendono la gran parte del budget, decrescendo (1°, 2°, 3°…), le riserve poco. */
+function slotWeights(r){const N=Math.max(1,macroNeed(r)),st=starters(r);return Array.from({length:N},(_,k)=>k<st?1/Math.pow(k+1,1.1):.25/(k+1))}
+let _ssMap=null,_ssKey='';
+function slotMap(){const k=_modelKey+'|'+n();if(_ssMap&&_ssKey===k)return _ssMap;model();const M={};ROLES.forEach(r=>{all().filter(q=>q.role===r&&!q.custom).sort((a,b)=>val(b)-val(a)).forEach((q,i)=>M[q.id]=Math.min(4,Math.floor(i/n())+1))});_ssMap=M;_ssKey=k;return M}
+function planPrice(p){
+  const r=p.role,c=state.config,W=slotWeights(r),have=count(0,r);
+  if(!canBuy(0,r))return 0;
+  const B=Math.max(0,c.budget*(Number(c.plan[r])||0)/100-spentRole(0,r));
+  const tg=state.targets.find(t=>t.id===p.id),SM=slotMap(),slot=tg?tg.slot:(SM[p.id]||4);
+  const h=Math.min(have,W.length-1),k=Math.min(W.length-1,Math.max(h,slot-1)),rest=W.slice(h).reduce((a,b)=>a+b,0)||1;
+  let price=B*W[k]/rest;
+  const tier=all().filter(q=>q.role===r&&!q.custom&&SM[q.id]===(SM[p.id]||4)),ref=tier.reduce((a,q)=>a+val(q),0)/Math.max(1,tier.length);
+  price*=Math.max(.7,Math.min(1.3,val(p)/Math.max(1,ref)));
+  price*=Math.max(.8,Math.min(1.25,inflation()*trend(r)));
+  return Math.max(1,Math.round(price));
 }
 const _lim=new Map();
 function priceLimit(p){
@@ -1034,7 +1069,7 @@ function renderImpact(pid,stage=1){
   if(worst&&worst.d>=.03){
     const Sr=strengths({team:worst.i,p,price:fair},pid),gain=Sr[worst.i]-S0[worst.i];
     const bl=search(x=>S0[0]-Sme(x)<=gain);
-    if(bl>be)L.push(`<p class="block">Per non regalarlo a ${esc(tm[worst.i])} puoi salire fino a ${bl} cr.</p>`);
+    if(bl>be)L.push(`<p class="block">${be<ev.fair?'A te serve poco, ma a':'A'} ${esc(tm[worst.i])} servirebbe molto: per bloccarlo puoi salire fino a ${bl} cr.</p>`);
   }
   box.innerHTML=`<span class="lab">Impatto sulla vittoria</span>${L.join('')}`;
 }
@@ -1430,7 +1465,8 @@ function renderAsta(){
   document.getElementById('rand').textContent=state.config.tipoAsta==='random'?'Estrai il prossimo':'Simula chiamata';
   document.getElementById('randroles').innerHTML=[['','Tutti'],...ROLES.map(r=>[r,r])].map(([v,l])=>`<button type="button" data-rr="${v}" aria-pressed="${state.randRole===v}">${l}</button>`).join('');
   renderCard();renderCoach();renderSide();renderXI();renderLog();tick();
-  clearTimeout(window._wt);window._wt=setTimeout(()=>{renderWinbar();if(state.current)renderImpact(state.current)},30);
+  clearTimeout(window._wt);window._wt=setTimeout(()=>{renderWinbar();if(state.current)renderImpact(state.current);markScroll()},30);
+  requestAnimationFrame(markScroll);
 }
 function projBlock(p){
   const pr=proj(p),M=model(),inf=inflation(),tags=(state.tags&&state.tags[p.id])||[];
@@ -1471,6 +1507,10 @@ function seasonBlock(p){
     <p class="comment">${esc(commento(p))}</p>
     ${p.giud?`<p class="comment"><b>Dicono i giornali:</b> ${esc(p.giud)}</p>`:''}</div>`;
 }
+/* Ombra in fondo ai riquadri che hanno ancora contenuto sotto: si capisce subito che si può scorrere */
+function markScroll(){document.querySelectorAll('.scroll').forEach(el=>{el.classList.toggle('more',el.scrollHeight-el.scrollTop-el.clientHeight>4)})}
+document.addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('scroll'))markScroll()},true);
+window.addEventListener('resize',markScroll);
 function renderCoach(){document.getElementById('coach').innerHTML=`<h3>Il punto della situazione</h3><ul>${coach().map(x=>`<li>${x}</li>`).join('')}</ul>`}
 function projMini(p){
   const pr=proj(p);
@@ -1488,24 +1528,27 @@ function seasonMini(p){
     <div class="kv3">${kv.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div></div>`;
 }
 function renderCard(){
-  const card=document.getElementById('card'),ap=document.getElementById('advpanel');
+  const card=document.getElementById('card');
   const p=state.current&&getP(state.current);
-  if(!p){ap.hidden=true;card.innerHTML=`<div class="empty"><h2 style="color:var(--ink)">In attesa della prossima chiamata</h2><p>Scrivi le prime lettere del giocatore appena chiamato e scegli dalla lista: ti dico se puntare e fino a quanto.</p></div>`;return}
+  if(!p){card.innerHTML=`<div class="empty"><h2 style="color:var(--ink)">In attesa della prossima chiamata</h2><p>Scrivi le prime lettere del giocatore appena chiamato e scegli dalla lista: ti dico se puntare e fino a quanto.</p></div>`;renderBuy();renderDetail();return}
   const s=saleOf(p.id),tm=teams(),ev=evaluate(p);
   const vl={punta:'Punta',valuta:'Valuta',lascia:'Lascia',pieno:'Rosa piena'}[ev.verdict];
   const ss=suggestedSlot(p),label=REAL[p.id]?REAL[p.id].label:(adv(p)?playStyle(p):'');
   const top=ev.riv.in.slice(0,3),more=ev.riv.in.length-top.length;
   const riv=[ev.riv.in.length?`<b>Possono contendertelo:</b> ${top.map(t=>`${esc(t.nm)} <span class="muted">fino a ${t.mb}</span>`).join(', ')}${more>0?` e altri ${more}`:''}.`:'<b>Nessun avversario può arrivare al prezzo atteso.</b>',
     ev.riv.out.length?`<span class="muted">Fuori: ${ev.riv.out.length} (${ev.riv.out.map(x=>esc(x.split(' (')[0])).join(', ')}).</span>`:''].filter(Boolean).join(' ');
+  const src=ev.verdict==='pieno'?'':`piano ${ev.plan} · squadra ${ev.team} · peso squadra ${Math.round(ev.wTeam*100)}%`;
   card.innerHTML=`
     <div class="hd">
-      <div class="who"><h2><span class="chip ${p.role}">${p.role}</span>${esc(p.name)}</h2>
+      <div class="who"><h2><span class="chip ${p.role}">${p.role}</span><span class="nm">${esc(p.name)}</span></h2>
         <span class="muted small">${esc(p.team)} · ${slotLabel(ss)}${p.custom?' · aggiunto da te':''}${label?` · <b class="lbl">${esc(label)}</b>`:''}</span></div>
+      ${s?'':`<span class="verdict v-${ev.verdict}">${vl}</span>`}
       ${s?`<div class="sold-banner"><span>Venduto a <b>${esc(tm[s.team]||'?')}</b> per <b>${s.price} cr</b></span><button type="button" class="linkbtn" data-undo="${s.t}">Annulla vendita</button></div>`:`
-      <div class="num main"><span class="k">Offri fino a</span><span class="val">${ev.verdict==='pieno'?'—':ev.max}<small>${ev.verdict==='pieno'?'':'cr'}</small></span></div>
-      <div class="num"><span class="k">Affare sotto</span><span class="val">${ev.deal}<small>cr</small></span></div>
-      <div class="num"><span class="k">Prezzo atteso</span><span class="val">${ev.fair}<small>cr</small></span></div>
-      <span class="verdict v-${ev.verdict}">${vl}</span>`}
+      <div class="nums3">
+        <div class="num main"><span class="k">Offri fino a</span><span class="val">${ev.verdict==='pieno'?'—':ev.max}<small>${ev.verdict==='pieno'?'':'cr'}</small></span>${src?`<span class="orig" title="Prezzo dal tuo piano e dalla forza della tua squadra; il peso della squadra cresce man mano che la rosa si riempie">${src}</span>`:''}</div>
+        <div class="num"><span class="k">Affare sotto</span><span class="val">${ev.deal}<small>cr</small></span></div>
+        <div class="num"><span class="k">Prezzo atteso</span><span class="val">${ev.fair}<small>cr</small></span></div>
+      </div>`}
     </div>
     <div class="g2">
       ${s?'<div></div>':`<div class="impact" id="impact"><span class="lab">Impatto sulla vittoria</span><p class="small muted">Simulo la stagione…</p></div>`}
@@ -1517,25 +1560,45 @@ function renderCard(){
         <p class="small rivline">${riv}</p>`}</div>
       ${seasonMini(p)}
     </div>
-    ${s?'':`<div class="buy">
-      <div class="seg" id="buyers"><span class="lab" style="align-self:center;margin-right:4px">Chi l'ha preso?</span>${tm.map((nm,i)=>`<button type="button" data-buyer="${i}" aria-pressed="${ui.buyer===i}">${esc(nm)}</button>`).join('')}</div>
-      <div class="buyrow">
-        <div class="field"><label for="price">Prezzo finale</label><input id="price" type="number" min="1" inputmode="numeric" value="${esc(ui.price)}" placeholder="${ev.fair}"></div>
-        <button type="button" class="btn" id="register">Registra acquisto</button>
-        <button type="button" class="btn quiet" id="skip">Invenduto</button>
-        ${ui.err?`<span class="err">${esc(ui.err)}</span>`:''}
+    <p class="small muted morehint">Profilo tecnico, tutti i motivi e le tue sensazioni: scorri la pagina in basso.</p>`;
+  renderBuy();renderDetail();
+}
+/* Riquadro separato sotto la scheda: chi ha comprato il giocatore e a quanto */
+function renderBuy(){
+  const el=document.getElementById('buy'),p=state.current&&getP(state.current);
+  if(!p||saleOf(p.id)){el.hidden=true;el.innerHTML='';return}
+  const tm=teams();el.hidden=false;
+  el.innerHTML=`<div class="buyline"><span class="lab">Chi l'ha preso?</span>
+    ${tm.map((nm,i)=>`<button type="button" class="bchip" data-buyer="${i}" aria-pressed="${ui.buyer===i}">${esc(nm)}</button>`).join('')}
+    <input id="price" type="number" min="1" inputmode="numeric" value="${esc(ui.price)}" placeholder="Prezzo: ${fairOf(p)}" aria-label="Prezzo finale">
+    <button type="button" class="btn" id="register">Registra acquisto</button>
+    <button type="button" class="btn quiet" id="skip">Invenduto</button></div>
+    ${ui.err?`<p class="err">${esc(ui.err)}</p>`:''}`;
+}
+/* Sotto la schermata dell'asta, scorrendo la pagina: profilo completo del giocatore chiamato */
+function renderDetail(){
+  const el=document.getElementById('detail'),p=state.current&&getP(state.current);
+  if(!p){el.hidden=true;el.innerHTML='';return}
+  const s=saleOf(p.id),ev=evaluate(p),tags=(state.tags&&state.tags[p.id])||[];
+  const alts=similar(p,4);
+  el.hidden=false;
+  el.innerHTML=`<div class="callhead"><h3>Profilo di ${esc(p.name)}</h3><span class="small muted">${esc(p.team)} · ${ROLE_NAME[p.role]}</span></div>
+    <div class="detailgrid">
+      <div class="dcol">
+        ${s?'':`<span class="lab">Tutti i motivi</span><ul class="reasons">${ev.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+        <p class="small">${ev.riv.in.length?`<b>Possono contendertelo:</b> ${ev.riv.in.map(t=>`${esc(t.nm)} fino a ${t.mb}`).join(', ')}.`:'Nessun avversario può arrivare al prezzo atteso.'}${ev.riv.low.length?` Arrivano solo fino a: ${ev.riv.low.map(t=>`${esc(t.nm)} ${t.mb}`).join(', ')}.`:''}${ev.riv.out.length?` Fuori: ${ev.riv.out.map(esc).join(', ')}.`:''}</p>`}
+        ${alts.length?`<div class="sugg"><b>Alternative simili:</b>${alts.map(q=>`<button type="button" class="pill" data-pick="${q.id}">${esc(q.name)} · ~${fairOf(q)}</button>`).join('')}</div>`:''}
       </div>
-    </div>`}`;
-  /* Riquadro chiuso in fondo: tutti i motivi, alternative, come è calcolata la proiezione, sensazioni, statistiche avanzate */
-  const alts=ev.verdict==='lascia'||ev.verdict==='valuta'?similar(p,3):[];
-  ap.hidden=false;document.getElementById('advname').textContent=p.name;
-  document.getElementById('advbody').innerHTML=`
-    ${!s&&ev.reasons.length>2?`<div class="season"><span class="lab">Tutti i motivi</span><ul class="reasons">${ev.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
-    ${alts.length?`<div class="sugg"><b>Se sale troppo:</b>${alts.map(q=>`<button type="button" class="pill" data-pick="${q.id}">${esc(q.name)} · ~${fairOf(q)}</button>`).join('')}</div>`:''}
-    ${projBlock(p)}
-    ${!REAL[p.id]&&season(p)?`<p class="comment">${esc(commento(p))}</p>`:''}
-    ${p.giud?`<p class="comment"><b>Dicono i giornali:</b> ${esc(p.giud)}</p>`:''}
-    ${adv(p)?advBlock(p):''}`;
+      <div class="dcol">
+        <span class="lab">Le tue sensazioni</span>
+        <div class="seg small" data-tags="${p.id}">${Object.entries(TAGS).map(([k,T])=>`<button type="button" data-tag="${k}" aria-pressed="${tags.includes(k)}">${T.l}</button>`).join('')}</div>
+        <p class="small muted">Cambiano la proiezione e quindi i prezzi consigliati.</p>
+        ${!REAL[p.id]&&season(p)?`<p class="comment">${esc(commento(p))}</p>`:''}
+        ${REAL[p.id]?`<p class="comment"><b>Dicono i giornali:</b> ${esc(REAL[p.id].frase)}</p>`:''}
+        ${p.giud?`<p class="comment"><b>Dicono i giornali:</b> ${esc(p.giud)}</p>`:''}
+      </div>
+      <div class="dcol">${adv(p)?advBlock(p):'<p class="small muted">Statistiche avanzate non disponibili per questo giocatore.</p>'}</div>
+    </div>`;
 }
 function renderSide(){
   const c=state.config,tm=teams(),my=roster(0),cap=capacity();
@@ -1591,7 +1654,7 @@ asta.addEventListener('input',e=>{if(e.target.id==='price')ui.price=e.target.val
 asta.addEventListener('keydown',e=>{if(e.target.id==='price'&&e.key==='Enter'){e.preventDefault();register()}});
 asta.addEventListener('click',e=>{
   const st=e.target.closest('[data-st]');if(st){ui.sideTab=st.dataset.st;renderSide();return}
-  const b=e.target.closest('[data-buyer]');if(b){ui.buyer=+b.dataset.buyer;ui.err='';renderCard();const pr=document.getElementById('price');if(pr)pr.focus();return}
+  const b=e.target.closest('[data-buyer]');if(b){ui.buyer=+b.dataset.buyer;ui.err='';renderBuy();const pr=document.getElementById('price');if(pr)pr.focus();return}
   if(e.target.closest('#register')){register();return}
   if(e.target.closest('#skip')){state.current=null;ui.buyer=null;ui.price='';ui.err='';save();renderCard();document.getElementById('q').focus();return}
   const u=e.target.closest('[data-undo]');if(u){state.sales=state.sales.filter(s=>String(s.t)!==u.dataset.undo);save();renderAsta();return}
@@ -1606,12 +1669,12 @@ asta.addEventListener('click',e=>{
 });
 function register(){
   const p=getP(state.current);if(!p)return;
-  const price=Math.round(Number(ui.price||document.getElementById('price')?.placeholder));
+  const price=Math.round(Number(ui.price||fairOf(p)));
   const tm=teams();
-  if(ui.buyer===null){ui.err='Scegli chi ha preso il giocatore.';renderCard();return}
-  if(!(price>=1)){ui.err='Inserisci un prezzo di almeno 1 credito.';renderCard();return}
-  if(!canBuy(ui.buyer,p.role)){ui.err=roster(ui.buyer).length>=capacity()?`${tm[ui.buyer]} ha la rosa al completo.`:`${tm[ui.buyer]} ha già tutti i ${ROLE_NAME[p.role].toLowerCase()}.`;renderCard();return}
-  if(price>maxBid(ui.buyer)){ui.err=`${tm[ui.buyer]} può offrire al massimo ${maxBid(ui.buyer)} cr.`;renderCard();return}
+  if(ui.buyer===null){ui.err='Scegli chi ha preso il giocatore.';renderBuy();return}
+  if(!(price>=1)){ui.err='Inserisci un prezzo di almeno 1 credito.';renderBuy();return}
+  if(!canBuy(ui.buyer,p.role)){ui.err=roster(ui.buyer).length>=capacity()?`${tm[ui.buyer]} ha la rosa al completo.`:`${tm[ui.buyer]} ha già tutti i ${ROLE_NAME[p.role].toLowerCase()}.`;renderBuy();return}
+  if(price>maxBid(ui.buyer)){ui.err=`${tm[ui.buyer]} può offrire al massimo ${maxBid(ui.buyer)} cr.`;renderBuy();return}
   startClock();
   state.sales.push({pid:p.id,team:ui.buyer,price,exp:Math.round(baseFair(p)),t:Date.now()});
   state.current=null;ui.buyer=null;ui.price='';ui.err='';save();renderAsta();

@@ -56,6 +56,13 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Grafica: stile svizzero (Vignelli/Noorda). Inter, nero su grigi caldi, ruoli pastello con testo nero, solo due colori di interfaccia (verde tenue = conviene, rosso mattone = attenzione). Azioni e selezioni in nero.
 - Da ricordare (Iacopo): il prezzo deve nascere dal ragionamento "budget per reparto + giocatori che servono per chiudere una rosa competitiva + statistiche della scorsa stagione".
 
+## v1.0 (1/12) – prezzo personale miscelato
+- "Offri fino a" = (1−w)·PIANO + w·SQUADRA, con w = 0,1 + 0,8 × (giocatori comprati / posti): rosa vuota 90% piano, metà rosa 50/50, ultimi posti 90% squadra. Nella scheda sotto il numero: "piano X · squadra Y · peso squadra Z%".
+- PIANO (`planPrice`): budget del reparto dalla Strategia meno speso, diviso per slot con `slotWeights` (titolari 1/k^1,1, riserve 0,25/k), slot = quello scelto negli obiettivi o suggerito; × qualità vs media della fascia (0,7–1,3); × inflazione e trend (0,8–1,25).
+- SQUADRA (`priceLimit`): come v0.9. Le slot suggerite ora sono in cache (`slotMap`).
+- Elemento di marketing deciso con Iacopo: "non il prezzo del giocatore, il prezzo per la TUA squadra" (rosa, obiettivi, andamento dell'asta).
+- Layout: "Chi l'ha preso?" è un riquadro separato sotto la scheda (`renderBuy`); niente "Come l'ho calcolato"; sotto la schermata d'asta, scorrendo la pagina, riquadro "Profilo di …" (`renderDetail`) con tutti i motivi, alternative, sensazioni, giudizi e profilo tecnico. Barre di scorrimento sempre visibili + ombra in fondo ai riquadri con altro contenuto (`markScroll`). Intestazione scheda: nome e verdetto su una riga, i tre prezzi sotto (niente sovrapposizioni con nomi lunghi).
+
 ## Decisioni UI (30/11)
 - Non sommergere l'utente di statistiche: nella scheda in primo piano solo stile di gioco + indice qualità; il profilo tecnico completo sta in "Statistiche avanzate", chiuso, in fondo alla scheda.
 
