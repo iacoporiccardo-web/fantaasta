@@ -855,9 +855,9 @@ function projRaw(p){
   if(p.rig&&!tags.includes('rigori')){fm+=.08;adj.push({l:'Rigorista',v:'+0.08'})}
   if(PRO){
     /* tendenza tra le due stagioni: se cresceva, una parte della crescita continua */
-    if(a.pres>=15&&b.pres>=8){const d=Math.max(-.6,Math.min(.6,b.fm-a.fm))*.25;if(Math.abs(d)>=.02){fm+=d;adj.push({l:`Tendenza da ${a.stag} a ${b.stag}`,v:(d>0?'+':'')+d.toFixed(2)})}}
+    if(a.pres>=15&&b.pres>=8){/* a stagione in corso la tendenza pesa meno: 13 giornate non sono un anno */const d=Math.max(-.6,Math.min(.6,b.fm-a.fm))*.25*Math.min(1,b.pres/25);if(Math.abs(d)>=.02){fm+=d;adj.push({l:`Tendenza da ${a.stag} a ${b.stag}`,v:(d>0?'+':'')+d.toFixed(2)})}}
     /* età: i giovani di solito migliorano, dopo i 31 anni si cala */
-    const e=b.eta;if(e){const d=e<=23?Math.min(.16,(24-e)*.04):e>=32?-Math.min(.16,(e-31)*.04):0;if(d){fm+=d;adj.push({l:`Età (${e} anni)`,v:(d>0?'+':'')+d.toFixed(2)})}}
+    const e=b.eta;if(e){const d=e<=23?Math.min(.1,(24-e)*.025):e>=32?-Math.min(.1,(e-31)*.025):0;if(d){fm+=d;adj.push({l:`Età (${e} anni)`,v:(d>0?'+':'')+d.toFixed(2)})}}
   }
   const ad=adv(p);
   if(ad){
