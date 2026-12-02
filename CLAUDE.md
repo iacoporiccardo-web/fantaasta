@@ -136,3 +136,8 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 2. Usare il cervellone (proiezioni, simulazione, probabilità) per il tool "schiera formazione".
 3. Visione prodotto: landing page accattivante + tool schiera formazione + tool aste (forse una quarta parte).
 - Sito di prova: cartella sito/ (index.html + giocatori.csv) su Cloudflare Pages, mai nel repo pubblico. Aste di prova con un amico sabato 5 e domenica 6/12.
+- Feedback di Iacopo sulla v27 (2/12 sera), da affrontare il 3/12:
+  - schermata asta caotica, da rivedere pesantemente e sintetizzare; forse basta anche rivedere la grandezza dei font;
+  - scheda giocatore "piena di slider" (barre di scorrimento dentro la card su schermi bassi): deve stare tutta senza scorrere;
+  - con la rosa vuota ogni giocatore risulta "Titolare in attacco nel tuo 3-4-3": la frase va resa significativa (es. dire quale posto occuperebbe tra gli obiettivi o tacerla a inizio asta);
+  - aggiungere la modalità pro (base = essenziale).
