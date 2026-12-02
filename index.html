@@ -1242,6 +1242,8 @@ const ADV={
   A:[['shots90','Tiri','d1',.9],['sotPct','Tiri in porta','pct',1],['xg90','Gol attesi (xG)','d2',1.6],['finish','Gol meno xG','sgn',.5],['bcm','Grandi occasioni sprecate','int',.6,true],['key90','Passaggi chiave','d1',.8],['drib90','Dribbling riusciti','d1',.7]]
 };
 const PER_SEASON=new Set(['bcc','bcm','err','finish','csPct','savePct','passPct','duelPct','sotPct']);
+/* I profili REAL (pagelle e frasi dei giornali) erano solo una prova: con i dati veri caricati non si usano più. */
+function realOf(p){return DATASET?null:REAL[p.id]}
 function advRaw(p){
   if(p.hist)return advFromFile(p);
   const st=season(p);if(!st)return null;
@@ -1256,7 +1258,7 @@ let _adv=null;
 function advAll(){
   if(_adv)return _adv;const A={raw:{},pct:{},idx:{},fmPct:{},rank:{}};
   ROLES.forEach(r=>{
-    const ps=PLAYERS.filter(q=>q.role===r&&(season(q)||{}).pres>=10);ps.forEach(q=>A.raw[q.id]=advRaw(q));
+    const ps=PLAYERS.filter(q=>{if(q.role!==r||!((season(q)||{}).pres>=10))return false;const x=advRaw(q);if(x)A.raw[q.id]=x;return !!x});
     const pr=(arr,v,low)=>{const below=arr.filter(x=>low?x>v:x<v).length,eq=arr.filter(x=>x===v).length;return Math.round((below+eq/2)/arr.length*100)};
     ADV[r].forEach(([k,,,w,low])=>{const arr=ps.map(q=>A.raw[q.id][k]);ps.forEach(q=>{(A.pct[q.id]=A.pct[q.id]||{})[k]=pr(arr,A.raw[q.id][k],low)})});
     const fms=ps.map(q=>q.fm);
@@ -1835,7 +1837,7 @@ const REAL={
     frase:'Capocannoniere: segna senza rigori e rimedia sempre ai propri errori.',segnali:[['In forma top','ok'],['Bonus senza rigori','ok'],['Uscito acciaccato col Monza','warn']]}
 };
 function seasonBlock(p){
-  const R=REAL[p.id];
+  const R=realOf(p);
   if(R)return `<div class="season"><div class="seasonhead"><span class="lab">Stagione ${esc(R.stag)}</span><span class="tag real">dati reali</span></div>
     <div class="kv">${R.kv.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
     <p class="comment">${esc(R.frase)}</p>
@@ -1859,7 +1861,7 @@ function projMini(p){
     <div><span>FM attesa</span><b>${pr.fm.toFixed(2)}</b></div><div><span>Presenze attese</span><b>${Math.round(pr.pres)}</b></div><div><span>Valore base</span><b>${Math.round(val(p))} cr</b></div></div>`;
 }
 function seasonMini(p){
-  const R=REAL[p.id];
+  const R=realOf(p);
   if(R)return `<div class="seasonmini"><div class="seasonhead"><span class="lab">Stagione ${esc(R.stag)}</span><span class="tag real">dati reali</span></div>
     <div class="kv3">${R.kv.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
     <div class="signals">${R.segnali.map(([t,c])=>`<span class="sig ${c}">${esc(t)}</span>`).join('')}</div></div>`;
@@ -1874,7 +1876,7 @@ function renderCard(){
   if(!p){card.innerHTML=`<div class="empty"><h2 style="color:var(--ink)">In attesa della prossima chiamata</h2><p>Scrivi le prime lettere del giocatore appena chiamato e scegli dalla lista: ti dico se puntare e fino a quanto.</p></div>`;renderBuy();renderDetail();return}
   const s=saleOf(p.id),tm=teams(),ev=evaluate(p);
   const vl={punta:'Punta',valuta:'Valuta',lascia:'Lascia',pieno:'Rosa piena',crediti:'Mancano i crediti'}[ev.verdict];
-  const ss=suggestedSlot(p),label=REAL[p.id]?REAL[p.id].label:(adv(p)?playStyle(p):'');
+  const ss=suggestedSlot(p),label=realOf(p)?realOf(p).label:(adv(p)?playStyle(p):'');
   const top=ev.riv.in.slice(0,3),more=ev.riv.in.length-top.length;
   const riv=[ev.riv.in.length?`<b>Possono contendertelo:</b> ${top.map(t=>`${esc(t.nm)} <span class="muted">fino a ${t.mb}</span>`).join(', ')}${more>0?` e altri ${more}`:''}.`:'<b>Nessun avversario può arrivare al prezzo atteso.</b>',
     ev.riv.out.length?`<span class="muted">Fuori: ${ev.riv.out.length} (${ev.riv.out.map(x=>esc(x.split(' (')[0])).join(', ')}).</span>`:''].filter(Boolean).join(' ');
@@ -1934,8 +1936,8 @@ function renderDetail(){
         <span class="lab">Le tue sensazioni</span>
         <div class="seg small" data-tags="${p.id}">${Object.entries(TAGS).map(([k,T])=>`<button type="button" data-tag="${k}" aria-pressed="${tags.includes(k)}">${T.l}</button>`).join('')}</div>
         <p class="small muted">Cambiano la proiezione e quindi i prezzi consigliati.</p>
-        ${!REAL[p.id]&&season(p)?`<p class="comment">${esc(commento(p))}</p>`:''}
-        ${REAL[p.id]?`<p class="comment"><b>Dicono i giornali:</b> ${esc(REAL[p.id].frase)}</p>`:''}
+        ${!realOf(p)&&season(p)?`<p class="comment">${esc(commento(p))}</p>`:''}
+        ${realOf(p)?`<p class="comment"><b>Dicono i giornali:</b> ${esc(realOf(p).frase)}</p>`:''}
         ${p.giud?`<p class="comment"><b>Dicono i giornali:</b> ${esc(p.giud)}</p>`:''}
       </div>
       <div class="dcol">${adv(p)?advBlock(p):'<p class="small muted">Statistiche avanzate non disponibili per questo giocatore.</p>'}</div>
