@@ -68,6 +68,8 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Claim: "non il prezzo del giocatore, il prezzo per la tua squadra".
 - Mail ai fornitori di dati INVIATE il 2/12 (Sportmonks, Goalserve, TheStatsAPI; API-Football via dashboard).
 - Asta di riparazione (`config.fase`): in Lega per ogni squadra si incollano i giocatori rimasti (riconoscimento nomi con `parseRoster`/`matchName`, ignora numeri e ruoli) e i crediti disponibili. I giocatori già in rosa contano come posseduti a prezzo 0 (`preMap`, `roster`, `saleOf`), i crediti di partenza sono quelli inseriti (`baseCredits`); piano e prezzi si calcolano su quei crediti.
+- Import rose da file (2/12): pulsante "Carica il file delle rose" (Excel via SheetJS 0.18.5 da cdnjs, o CSV). `parseRosterGrids` legge due formati: tabella (colonne Fantasquadra + Calciatore, opz. Crediti) e blocchi (nome fantasquadra sopra l'elenco, squadre affiancate o una per foglio, "Crediti residui" letti dalle celle). Poi "Quale squadra è la tua?" e le rose riempiono la riparazione. File di prova in `dati/esempi-rose/`. Il formato esatto degli export di Leghe Fantacalcio e Fantacalcio Online non è documentato: da verificare con un file vero.
+- In riparazione spariscono i riquadri Composizione della rosa e Rosa Mantra.
 - Obiettivo: MVP gratuito per le aste di riparazione di gennaio 2027; a pagamento dalla stagione 2027/28.
 
 ## Decisioni UI (30/11)
