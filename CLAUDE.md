@@ -32,6 +32,15 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Profilo tecnico per ruolo (`ADV`, `advRaw`, `advAll`): statistiche avanzate per 90' con percentili nel ruolo, indice qualità 0-100, stile di gioco (`playStyle`), commento (`advComment`). Entra nella proiezione: gol − xG (regressione) e indice qualità vs percentile di fantamedia. Dati di ESEMPIO; mappatura sugli ID statistiche Sportmonks nel commento sopra `ADV`.
 - Probabilità di vittoria rifatta: completamento rose con curva qualità-prezzo tipica e monotona (`typical`, coda di riserve `TAIL`), budget 3:1 titolari/riserve, RNG separato per squadra (scenari confrontabili), moduli scelti con forza attesa incluse le sostituzioni (`lineupValue`). Prezzi limite ("conviene fino a", "per non regalarlo") calcolati con la forza attesa deterministica (`strengths`), non con la simulazione.
 
+## Dati – Sportmonks: RISPOSTA RICEVUTA (2/12, Kim, Team Sportmonks) – conservare la mail come consenso scritto
+- Piano Starter 29 €/mese + IVA adatto sia alla beta gratuita sia al prodotto a pagamento: NON serve una licenza commerciale personalizzata. 5 competizioni (Serie A inclusa), statistiche richieste "subject to data coverage".
+- Stagione in corso + 2 precedenti incluse; stagioni storiche extra con add-on Historical Data, 29 € una tantum.
+- Consentito sviluppare e monetizzare indicatori e valutazioni proprie, purché i dati grezzi non vengano ridistribuiti o rivenduti.
+- Consentito archiviare, elaborare e mettere in cache i dati sulla nostra infrastruttura per il funzionamento dell'app; mostrare i dati richiede abbonamento attivo.
+- Attribuzione gradita ma non obbligatoria. Loghi dei club e foto dei giocatori NON inclusi: diritti a carico nostro (non usarli).
+- Prova gratuita di 14 giorni una tantum da MySportmonks, serve carta, disdire prima della scadenza.
+- NOTA TECNICA: dal workspace cloud di questa sessione api.sportmonks.com non è raggiungibile (rete limitata). Lo script di scaricamento va eseguito con Claude Code sul computer di Iacopo (o su un server); poi il CSV si carica dall'area #admin.
+
 ## Dati – Sportmonks (verificato 30/11)
 - Statistiche avanzate presenti (contrasti, intercetti, respinte, duelli, passaggi e %, passaggi chiave, grandi occasioni, dribbling, tiri, tiri in porta, xG come add-on, parate, errori da gol). Mancano xA e tocchi.
 - Termini di servizio art. 6.3: uso "solo personale e non commerciale"; art. 6.2: vietati riproduzione, archiviazione e messa a disposizione a terzi senza consenso scritto; art. 2.3: le condizioni del singolo abbonamento prevalgono. => serve un accordo commerciale scritto prima di vendere. Piano gratuito: solo Danimarca e Scozia.
@@ -70,6 +79,7 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Asta di riparazione (`config.fase`): in Lega per ogni squadra si incollano i giocatori rimasti (riconoscimento nomi con `parseRoster`/`matchName`, ignora numeri e ruoli) e i crediti disponibili. I giocatori già in rosa contano come posseduti a prezzo 0 (`preMap`, `roster`, `saleOf`), i crediti di partenza sono quelli inseriti (`baseCredits`); piano e prezzi si calcolano su quei crediti.
 - Import rose da file (2/12): pulsante "Carica il file delle rose" (Excel via SheetJS 0.18.5 da cdnjs, o CSV). `parseRosterGrids` legge due formati: tabella (colonne Fantasquadra + Calciatore, opz. Crediti) e blocchi (nome fantasquadra sopra l'elenco, squadre affiancate o una per foglio, "Crediti residui" letti dalle celle). Poi "Quale squadra è la tua?" e le rose riempiono la riparazione. File di prova in `dati/esempi-rose/`. Il formato esatto degli export di Leghe Fantacalcio e Fantacalcio Online non è documentato: da verificare con un file vero.
 - In riparazione spariscono i riquadri Composizione della rosa e Rosa Mantra.
+- Crediti extra per la riparazione: "a tutte le squadre" (`rip.extraAll`) + per squadra (`teams[i].extra`), sommati ai crediti disponibili (`baseCredits`). Se mancano i miei crediti, la scheda mostra "Mancano i crediti" invece di "Lascia" (bug segnalato da Iacopo il 2/12).
 - Obiettivo: MVP gratuito per le aste di riparazione di gennaio 2027; a pagamento dalla stagione 2027/28.
 
 ## Decisioni UI (30/11)

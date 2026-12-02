@@ -261,6 +261,7 @@ tr:last-child td{border-bottom:0}
 .v-valuta{background:var(--surface-2);color:var(--ink)}
 .v-lascia{background:var(--bad-bg);color:var(--bad)}
 .v-pieno{background:var(--surface-2);color:var(--muted)}
+.v-crediti{background:var(--bad-bg);color:var(--bad)}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .num{background:var(--bg);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .num .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
@@ -280,6 +281,9 @@ tr:last-child td{border-bottom:0}
 .impbox{border:1px solid var(--ink);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .implist{margin:0;padding-left:18px;font-size:.88rem;columns:2 220px}
 .ripimport{display:flex;flex-direction:column;gap:8px}
+.ripextra{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:10px;display:flex;flex-direction:column;gap:8px}
+.extrarow{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-end}
+.xteam{gap:4px}
 .ripgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
 .ripcard{border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .ripcard textarea{font:400 .9rem var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px;resize:vertical;width:100%}
@@ -476,6 +480,7 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
         <div id="ripimport"></div>
       </div>
       <p class="hint">Oppure, per ogni squadra, incolla i giocatori che restano in rosa (uno per riga: numeri e ruoli accanto al nome vengono ignorati) e scrivi i crediti disponibili per la riparazione, già contati gli svincoli.</p>
+      <div class="ripextra" id="ripextra"></div>
       <div class="ripgrid" id="ripgrid"></div>
     </div>
     <div class="panel" id="rosa-mantra" hidden>
@@ -675,7 +680,9 @@ const isRip=()=>state.config.fase==='riparazione';
 function ripTeam(i){const t=state.config.rip.teams;return t[i]||{text:'',credits:'',ids:[],miss:[]}}
 let _pre=null,_preKey='';
 function preMap(){const k=isRip()?JSON.stringify(state.config.rip.teams.map(t=>t&&t.ids)):'';if(_pre&&_preKey===k)return _pre;const M=new Map();if(isRip())teams().forEach((nm,i)=>(ripTeam(i).ids||[]).forEach(id=>M.set(id,{pid:id,team:i,price:0,pre:true})));_pre=M;_preKey=k;return M}
-function baseCredits(i){return isRip()?Math.max(0,Math.round(Number(ripTeam(i).credits)||0)):state.config.budget}
+function ripExtra(i){return Math.round(Number(state.config.rip.extraAll)||0)+Math.round(Number(ripTeam(i).extra)||0)}
+function hasCredits(i){const t=ripTeam(i);return (t.credits!==''&&t.credits!=null)||ripExtra(i)>0}
+function baseCredits(i){return isRip()?Math.max(0,Math.round(Number(ripTeam(i).credits)||0)+ripExtra(i)):state.config.budget}
 function saleOf(id){return state.sales.find(s=>s.pid===id)||preMap().get(id)}
 function roster(i){const pre=isRip()?(ripTeam(i).ids||[]).map(id=>({p:getP(id),price:0,pre:true})):[];return pre.concat(state.sales.filter(s=>s.team===i).map(s=>({p:getP(s.pid),price:s.price}))).filter(x=>x.p)}
 function credits(i){return baseCredits(i)-roster(i).reduce((s,x)=>s+x.price,0)}
@@ -811,6 +818,7 @@ function evaluate(p){
   out.riv.in.sort((a,b)=>b.mb-a.mb);out.riv.low.sort((a,b)=>b.mb-a.mb);
   out.rivals=out.riv.in.map(t=>t.nm);
   const R=out.reasons;
+  if(isRip()&&!hasCredits(0)){out.verdict='crediti';R.push('Per i consigli servono i tuoi crediti disponibili: inseriscili in Lega, nel riquadro delle rose attuali.');return out}
   if(!canBuy(0,r)){out.verdict='pieno';R.push(roster(0).length>=capacity()?`La tua rosa è al completo (${me.length} giocatori).`:`Hai già ${roleLimit(r)} ${ROLE_NAME[r].toLowerCase()}: il massimo previsto.`);return out}
   if(cap<1){R.push('Non hai più crediti da spendere.');return out}
   let f=1;
@@ -1387,9 +1395,13 @@ function renderLega(){
   if(document.activeElement!==mx)mx.value=m>40?41:m;
   document.getElementById('f-mmax-v').textContent=m>40?'Nessun limite':m+' giocatori';
   document.getElementById('mantra-legend').innerHTML=MROLES.map(r=>`<span class="mrole"><span class="chip ${MROLE_MACRO[r]}">${r}</span>${MROLE_NAME[r]}</span>`).join('');
-  renderDataPanel();
+  renderDataPanel();renderRipImport();
   document.getElementById('rip-panel').hidden=!isRip();
-  if(isRip()){const g=document.getElementById('ripgrid');
+  if(isRip()){const x=document.getElementById('ripextra');
+    if(!(document.activeElement&&x.contains(document.activeElement)))x.innerHTML=`<div class="callhead"><h3>Crediti extra per la riparazione</h3><span class="small muted">si sommano ai crediti disponibili</span></div>
+      <div class="extrarow"><div class="field" style="flex-direction:row;align-items:center;gap:8px"><label for="ripxall">A tutte le squadre</label><input id="ripxall" type="number" min="0" value="${esc(state.config.rip.extraAll??'')}" placeholder="0" style="width:90px"></div>
+      ${teams().map((nm,i)=>`<div class="field xteam"><label for="ripx-${i}">${esc(nm)}</label><div style="display:flex;align-items:center;gap:6px"><span class="muted">+</span><input id="ripx-${i}" data-ripx="${i}" type="number" min="0" value="${esc(ripTeam(i).extra??'')}" placeholder="0" style="width:80px"><span class="small muted" id="riptot-${i}">= ${baseCredits(i)} cr</span></div></div>`).join('')}</div>`;
+    const g=document.getElementById('ripgrid');
     if(document.activeElement&&g.contains(document.activeElement)){/* non ridisegnare mentre si scrive */}
     else g.innerHTML=teams().map((nm,i)=>{const t=ripTeam(i);return `<div class="ripcard"><div class="callhead"><b>${esc(nm)}</b><span class="small muted" id="ripst-${i}">${ripStatus(i)}</span></div>
       <textarea id="ript-${i}" data-rip="${i}" rows="5" placeholder="Svilar&#10;Dimarco&#10;Barella&#10;…">${esc(t.text||'')}</textarea>
@@ -1408,6 +1420,7 @@ function matchName(l){const q=squash(l);if(!q)return null;const L=all();
   if(cand.length===1)return cand[0];
   if(cand.length>1){const team=cand.filter(p=>q.includes(squash(p.team)));if(team.length===1)return team[0];const ini=cand.filter(p=>squash(p.name).split(' ').some(w=>w.length<=2&&q.split(' ').includes(w)));if(ini.length===1)return ini[0];return cand.sort((a,b)=>val(b)-val(a))[0]}
   return search(l)[0]||null}
+function updRipTot(){teams().forEach((nm,i)=>{const t=document.getElementById('riptot-'+i);if(t)t.textContent='= '+baseCredits(i)+' cr'})}
 function setRip(i,patch){const T=state.config.rip.teams;while(T.length<=i)T.push({text:'',credits:'',ids:[],miss:[]});Object.assign(T[i],patch);save();resetCaches()}
 /* ---------- Import del file delle rose (Excel/CSV esportato dall'app della lega) ----------
    Due formati: (1) a tabella, una riga per giocatore con una colonna della fantasquadra;
@@ -1480,7 +1493,9 @@ lega.addEventListener('change',e=>{
 });
 lega.addEventListener('input',e=>{
   if(e.target.dataset.rip!==undefined){const i=+e.target.dataset.rip,r=parseRoster(e.target.value);setRip(i,{text:e.target.value,ids:r.ids,miss:r.miss});const st=document.getElementById('ripst-'+i);if(st)st.innerHTML=ripStatus(i);return}
-  if(e.target.dataset.ripc!==undefined){setRip(+e.target.dataset.ripc,{credits:e.target.value});return}
+  if(e.target.dataset.ripc!==undefined){setRip(+e.target.dataset.ripc,{credits:e.target.value});updRipTot();return}
+  if(e.target.dataset.ripx!==undefined){setRip(+e.target.dataset.ripx,{extra:e.target.value});updRipTot();return}
+  if(e.target.id==='ripxall'){state.config.rip.extraAll=e.target.value;save();resetCaches();updRipTot();return}
   if(e.target.id==='f-mmax'){state.config.mantra.maxRosa=Number(e.target.value);save();renderLega();return}
   const i=e.target.dataset.name;if(i===undefined)return;
   const tm=teams();tm[+i]=e.target.value||('Avversario '+(+i+1));state.config.nomi=tm;save();
@@ -1649,12 +1664,12 @@ function renderCard(){
   const p=state.current&&getP(state.current);
   if(!p){card.innerHTML=`<div class="empty"><h2 style="color:var(--ink)">In attesa della prossima chiamata</h2><p>Scrivi le prime lettere del giocatore appena chiamato e scegli dalla lista: ti dico se puntare e fino a quanto.</p></div>`;renderBuy();renderDetail();return}
   const s=saleOf(p.id),tm=teams(),ev=evaluate(p);
-  const vl={punta:'Punta',valuta:'Valuta',lascia:'Lascia',pieno:'Rosa piena'}[ev.verdict];
+  const vl={punta:'Punta',valuta:'Valuta',lascia:'Lascia',pieno:'Rosa piena',crediti:'Mancano i crediti'}[ev.verdict];
   const ss=suggestedSlot(p),label=REAL[p.id]?REAL[p.id].label:(adv(p)?playStyle(p):'');
   const top=ev.riv.in.slice(0,3),more=ev.riv.in.length-top.length;
   const riv=[ev.riv.in.length?`<b>Possono contendertelo:</b> ${top.map(t=>`${esc(t.nm)} <span class="muted">fino a ${t.mb}</span>`).join(', ')}${more>0?` e altri ${more}`:''}.`:'<b>Nessun avversario può arrivare al prezzo atteso.</b>',
     ev.riv.out.length?`<span class="muted">Fuori: ${ev.riv.out.length} (${ev.riv.out.map(x=>esc(x.split(' (')[0])).join(', ')}).</span>`:''].filter(Boolean).join(' ');
-  const src=ev.verdict==='pieno'?'':`piano ${ev.plan} · squadra ${ev.team} · peso squadra ${Math.round(ev.wTeam*100)}%`;
+  const nov=ev.verdict==='pieno'||ev.verdict==='crediti';const src=nov?'':`piano ${ev.plan} · squadra ${ev.team} · peso squadra ${Math.round(ev.wTeam*100)}%`;
   card.innerHTML=`
     <div class="hd">
       <div class="who"><h2><span class="chip ${p.role}">${p.role}</span><span class="nm">${esc(p.name)}</span></h2>
@@ -1662,7 +1677,7 @@ function renderCard(){
       ${s?'':`<span class="verdict v-${ev.verdict}">${vl}</span>`}
       ${s?(s.pre?`<div class="sold-banner"><span>Già nella rosa di <b>${esc(tm[s.team]||'?')}</b></span></div>`:`<div class="sold-banner"><span>Venduto a <b>${esc(tm[s.team]||'?')}</b> per <b>${s.price} cr</b></span><button type="button" class="linkbtn" data-undo="${s.t}">Annulla vendita</button></div>`):`
       <div class="nums3">
-        <div class="num main"><span class="k">Offri fino a</span><span class="val">${ev.verdict==='pieno'?'—':ev.max}<small>${ev.verdict==='pieno'?'':'cr'}</small></span>${src?`<span class="orig" title="Prezzo dal tuo piano e dalla forza della tua squadra; il peso della squadra cresce man mano che la rosa si riempie">${src}</span>`:''}</div>
+        <div class="num main"><span class="k">Offri fino a</span><span class="val">${nov?'—':ev.max}<small>${nov?'':'cr'}</small></span>${src?`<span class="orig" title="Prezzo dal tuo piano e dalla forza della tua squadra; il peso della squadra cresce man mano che la rosa si riempie">${src}</span>`:''}</div>
         <div class="num"><span class="k">Affare sotto</span><span class="val">${ev.deal}<small>cr</small></span></div>
         <div class="num"><span class="k">Prezzo atteso</span><span class="val">${ev.fair}<small>cr</small></span></div>
       </div>`}
