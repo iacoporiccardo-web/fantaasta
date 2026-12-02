@@ -105,3 +105,8 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - "Crea i miei obiettivi": imposta piano e modulo, genera obiettivi {gen:true, why} per titolari + 1 riserva per reparto, scegliendo per ogni posto il miglior val() con fairOf ≤ prezzo di piano × cap di stile, tenendo crediti per i posti restanti. Sostituisce solo gli obiettivi AI precedenti; quelli manuali restano.
 - Cuore: almeno un giocatore (≤12% budget). Scommesse: fair ≤ 2,5% budget, upside su proiezione FM, entro budget.
 - Stato in state.ai.
+
+## v1.3 — Stagione e dati automatici
+- Tab "4 Stagione": giornate giocate/totali + classifica (punti e fantapunti; per formato punti solo fantapunti). "Aggiorna probabilità" simula le giornate restanti (simulate(...,init) parte da punti e fantapunti attuali) con le rose di roster(i). Storico in state.season.hist (una istantanea per giornata), linea tu vs rivale. Calendario reale non noto: girone all'italiana ripetuto.
+- Formazione consigliata nel tab Stagione (xiHTML riusato); diventerà per giornata con formazioni probabili (Sportmonks Expected Lineups è add-on da 159–199 €/mese solo su Growth/Pro: per ora modello nostro).
+- Il sito carica da solo giocatori.csv (o dati/giocatori.csv) accanto alla pagina, salvo #admin. Per il sito di prova: cartella con index.html + giocatori.csv su Cloudflare Pages (caricamento diretto), mai nel repo pubblico.

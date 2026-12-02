@@ -132,6 +132,19 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .teampick .pill[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .airow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .aiwhy{font-size:.85rem;color:var(--muted)}
+.seplay{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.seplay input{width:64px;text-align:right}
+#se-table input{width:72px;text-align:right}
+#se-table td,#se-table th{padding:6px 8px}
+.seprob{display:grid;grid-template-columns:minmax(0,1fr) 52px 56px;gap:4px 10px;align-items:center}
+.seprob .bar{grid-column:1/-1;height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;margin-bottom:6px}
+.seprob .bar i{display:block;height:100%;background:var(--muted)}
+.seprob .me{font-weight:700}.seprob .bar.me i{background:var(--ink)}
+.seprob .n{text-align:right;font-weight:700}
+.seprob .d{text-align:right;font-size:.85rem}
+.seprob .d.up{color:var(--ok)}.seprob .d.down{color:var(--bad)}
+.selead{font-size:1rem;margin:0 0 6px}
+.spark{width:100%;height:64px;display:block}
 .trow{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .trow-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .trow-h .nm{font-weight:600;flex:1;min-width:120px}
@@ -440,6 +453,7 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
       <button role="tab" data-tab="lega" id="t-lega"><span>1</span><i>Lega</i></button>
       <button role="tab" data-tab="strategia" id="t-strategia"><span>2</span><i>Strategia</i></button>
       <button role="tab" data-tab="asta" id="t-asta"><span>3</span><i>Asta live</i></button>
+      <button role="tab" data-tab="stagione" id="t-stagione"><span>4</span><i>Stagione</i></button>
     </nav>
   </div>
 </header>
@@ -591,6 +605,30 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
       </div>
     </div>
     <div class="panel detail" id="detail" hidden></div>
+  </section>
+  <section id="tab-stagione" hidden>
+    <div class="intro">
+      <h1>La mia stagione</h1>
+      <p class="muted">Dopo ogni giornata aggiorna la classifica della tua lega: l'app ricalcola la probabilità di vincere sulle giornate che restano, con le rose uscite dall'asta.</p>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Classifica attuale</h3>
+        <div class="seplay"><label for="se-played">Giornate giocate</label><input id="se-played" type="number" min="0" max="38" inputmode="numeric"><span class="muted">di</span><input id="se-total" type="number" min="1" max="38" inputmode="numeric" aria-label="Giornate totali"></div>
+        <div class="tablewrap" id="se-table"></div>
+        <div class="airow"><button class="btn" type="button" id="se-go">Aggiorna probabilità</button><span class="hint" id="se-hint"></span></div>
+      </div>
+      <div class="panel">
+        <h3>Probabilità di vincere</h3>
+        <div id="se-probs"></div>
+        <div id="se-hist"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Formazione consigliata</h3>
+      <p class="hint">Oggi si basa su fantamedia e probabilità di giocare di tutta la stagione. Con le formazioni probabili diventerà giornata per giornata.</p>
+      <div id="se-xi"></div>
+    </div>
   </section>
 </main>
 
@@ -1070,7 +1108,7 @@ function roundRobin(N){
   return rounds;
 }
 function goals(x){return x<66?0:Math.floor((x-66)/6)+1}
-function simulate(Ls,sims,seed){
+function simulate(Ls,sims,seed,init){
   const N=Ls.length,wins=new Array(N).fill(0),fmt=state.config.formato,sched=fmt==='calendario'?roundRobin(N):null,mantra=isMantra();
   const elig=(b,s)=>s.r==='P'?b.role==='P':(mantra?b.mr.some(x=>s.pos.includes(x)):b.role===s.r);
   /* Ogni squadra ha la sua sequenza casuale e un numero fisso di estrazioni per giornata: cambiare la rosa di una squadra
@@ -1081,8 +1119,8 @@ function simulate(Ls,sims,seed){
       if(subs>=5)return;for(let j=0;j<L.bench.length;j++){const b=L.bench[j];if(used.has(j)||!elig(b,s))continue;if(bp[j][0]<b.pp){sc+=b.fm+SD[b.role]*bp[j][1];used.add(j);subs++;break}}});
     return sc};
   for(let s=0;s<sims;s++){
-    const Rs=Ls.map((L,i)=>rng(seed+i*7919+s*104729)),pts=new Array(N).fill(0),tot=new Array(N).fill(0);
-    for(let g=0;g<38;g++){
+    const Rs=Ls.map((L,i)=>rng(seed+i*7919+s*104729)),pts=init?init.pts.slice():new Array(N).fill(0),tot=init?init.tot.slice():new Array(N).fill(0);
+    for(let g=init?init.from:0;g<(init?init.total:38);g++){
       const sc=Ls.map((L,i)=>week(L,Rs[i]));sc.forEach((x,i)=>tot[i]+=x);
       if(fmt==='calendario'){sched[g%sched.length].forEach(([a,b])=>{const ga=goals(sc[a]),gb=goals(sc[b]);if(ga>gb)pts[a]+=3;else if(gb>ga)pts[b]+=3;else{pts[a]++;pts[b]++}})}
       else if(fmt==='f1'){sc.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]).forEach(([x,i],k)=>pts[i]+=F1PTS[k]||0)}
@@ -1137,10 +1175,11 @@ function renderImpact(pid,stage=1){
   box.innerHTML=`<span class="lab">Impatto sulla vittoria</span>${L.join('')}`;
 }
 function renderXI(){
-  const el=document.getElementById('xi');if(!el)return;const my=roster(0).map(x=>unit(x.p)),L=lineup(my,state.config.modulo);
+  const el=document.getElementById('xi');if(!el)return;const my=roster(0).map(x=>unit(x.p));el.innerHTML=xiHTML(lineup(my,state.config.modulo))}
+function xiHTML(L){
   const row=r=>L.slots.filter(s=>s.r===r).map(s=>s.u?`<span class="xp ${s.r}"><b>${esc(s.u.name)}</b><small>${s.u.fm.toFixed(2)}</small></span>`:`<span class="xp miss"><b>${isMantra()&&s.r!=='P'?posLabel(s.pos):s.r}</b><small>manca</small></span>`).join('');
   const missing=L.slots.filter(s=>!s.u).length;
-  el.innerHTML=`<div class="callhead"><span class="small muted">${state.config.modulo}${missing?` · mancano ${missing} titolari`:' · completa'}</span></div>
+  return `<div class="callhead"><span class="small muted">${state.config.modulo}${missing?` · mancano ${missing} titolari`:' · completa'}</span></div>
     <div class="xipitch">${['A','C','D','P'].map(r=>`<div class="xirow">${row(r)}</div>`).join('')}</div>
     <div class="reparto"><div class="reparto-h">Panchina<span class="cnt">in ordine di importanza</span></div>
     ${L.bench.length?L.bench.map((u,k)=>`<div class="slot"><span>${k+1}. <span class="chip ${u.role}" style="min-width:18px;height:18px;font-size:.7rem">${u.role}</span> ${esc(u.name)}</span><span class="muted">FM ${u.fm.toFixed(2)} · ${Math.round(u.pp*100)}%</span></div>`).join(''):'<p class="hint">Ancora nessuna riserva.</p>'}</div>`;
@@ -1400,8 +1439,8 @@ function bindSearch(input,listEl,onPick){
 
 /* ---------- Navigazione ---------- */
 function setTab(t){state.tab=t;save();document.querySelector('main').classList.toggle('asta',t==='asta');
-  ['lega','strategia','asta'].forEach(k=>{document.getElementById('tab-'+k).hidden=k!==t;document.getElementById('t-'+k).setAttribute('aria-selected',k===t)});
-  if(t==='lega')renderLega();if(t==='strategia')renderStrategia();if(t==='asta')renderAsta();
+  ['lega','strategia','asta','stagione'].forEach(k=>{document.getElementById('tab-'+k).hidden=k!==t;document.getElementById('t-'+k).setAttribute('aria-selected',k===t)});
+  if(t==='lega')renderLega();if(t==='strategia')renderStrategia();if(t==='asta')renderAsta();if(t==='stagione')renderStagione();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
@@ -1690,6 +1729,59 @@ document.getElementById('aipanel').addEventListener('change',e=>{
   if(e.target.id==='ai-cuore'){aiState().cuore=e.target.value;save()}
 });
 
+
+/* ---------- 4. Stagione ---------- */
+function seasonState(){
+  if(!state.season)state.season={played:0,total:38,rows:[],hist:[]};
+  const S=state.season;while(S.rows.length<n())S.rows.push({pts:'',tot:''});S.rows.length=n();return S}
+function fmtLabel(){const f=state.config.formato;return f==='punti'?{a:'Fantapunti totali',sa:'Fantapunti',b:null}:f==='f1'?{a:'Punti F1',sa:'Punti F1',b:'Fantapunti totali',sb:'Fantapunti'}:{a:'Punti in classifica',sa:'Punti',b:'Fantapunti totali',sb:'Fantapunti'}}
+function seasonProbs(sims=400){
+  const S=seasonState(),N=n(),played=Math.max(0,Math.min(Number(S.total)||38,Math.round(Number(S.played)||0))),total=Math.max(1,Math.min(38,Math.round(Number(S.total)||38)));
+  const num=v=>Number(String(v).replace(',','.'))||0,f=state.config.formato;
+  const pts=S.rows.map(r=>f==='punti'?num(r.pts):num(r.pts)),tot=S.rows.map(r=>f==='punti'?num(r.pts):num(r.tot));
+  model();const F=freeList(null),Ls=completeRosters(F,null).map((u,i)=>bestLineup(u,i===0));
+  /* calendario: senza il calendario reale della lega usiamo un girone all'italiana ripetuto; per F1 e punti non serve */
+  return simulate(Ls,sims,20261202,{from:played,total,pts:f==='punti'?tot.map(()=>0):pts,tot});
+}
+function renderStagione(){
+  const S=seasonState(),tm=teams(),L=fmtLabel();
+  const pl=document.getElementById('se-played'),tt=document.getElementById('se-total');
+  if(document.activeElement!==pl)pl.value=S.played;if(document.activeElement!==tt)tt.value=S.total;
+  const tb=document.getElementById('se-table');
+  if(!tb.contains(document.activeElement))tb.innerHTML=`<table><thead><tr><th>Squadra</th><th class="n" title="${L.a}">${L.sa}</th>${L.b?`<th class="n" title="${L.b}">${L.sb}</th>`:''}</tr></thead><tbody>${tm.map((nm,i)=>`<tr><td${i===0?' style="font-weight:700"':''}>${esc(nm)}</td><td class="n"><input data-se="${i}" data-k="pts" inputmode="decimal" value="${esc(String(S.rows[i].pts))}" aria-label="${L.a} ${esc(nm)}"></td>${L.b?`<td class="n"><input data-se="${i}" data-k="tot" inputmode="decimal" value="${esc(String(S.rows[i].tot))}" aria-label="${L.b} ${esc(nm)}"></td>`:''}</tr>`).join('')}</tbody></table>`;
+  const noRose=roster(0).length<minSlots()*.6;
+  document.getElementById('se-hint').innerHTML=noRose?'<span class="warnline">La tua rosa sembra incompleta: registra prima l\'asta (o importa le rose in Lega, fase riparazione).</span>':(L.b?`${L.b}: servono per gli spareggi, puoi lasciarli vuoti.`:'');
+  renderSeasonProbs();
+  const my=roster(0).map(x=>unit(x.p));document.getElementById('se-xi').innerHTML=my.length?xiHTML(lineup(my,state.config.modulo)):'<p class="hint">Nessun giocatore in rosa.</p>';
+}
+function renderSeasonProbs(){
+  const S=seasonState(),tm=teams(),box=document.getElementById('se-probs'),hb=document.getElementById('se-hist');
+  const last=S.hist[S.hist.length-1];
+  if(!last){box.innerHTML='<p class="hint">Inserisci la classifica e premi <b>Aggiorna probabilità</b>.</p>';hb.innerHTML='';return}
+  const prev=S.hist.length>1?S.hist[S.hist.length-2]:null,w=last.p,order=tm.map((nm,i)=>({nm,i,w:w[i]})).sort((a,b)=>b.w-a.w),mx=Math.max(...w,.01);
+  const riv=order.find(t=>t.i!==0),me=w[0],dMe=prev?Math.round((me-prev.p[0])*100):null,rest=Math.max(0,(Number(S.total)||38)-last.g);
+  const lead=`Dopo ${last.g} giornat${last.g===1?'a':'e'} hai il <b>${pct(me)}</b> di probabilità di vincere${dMe!==null&&dMe!==0?` (${dMe>0?'+':''}${dMe} punt${Math.abs(dMe)===1?'o':'i'} dalla giornata ${prev.g})`:''}. ${riv?`Il rivale più pericoloso è <b>${esc(riv.nm)}</b> con il ${pct(riv.w)}.`:''} ${rest?`Restano ${rest} giornate.`:'Stagione finita.'}`;
+  box.innerHTML=`<p class="selead">${lead}</p><div class="seprob">${order.map(t=>{const d=prev?Math.round((t.w-prev.p[t.i])*100):0;return `<span class="${t.i===0?'me':''}">${esc(t.nm)}</span><span class="n">${pct(t.w)}</span><span class="d ${d>0?'up':d<0?'down':'muted'}">${prev?(d>0?'+':'')+d:''}</span><span class="bar${t.i===0?' me':''}"><i style="width:${Math.round(t.w/mx*100)}%"></i></span>`}).join('')}</div>`;
+  if(S.hist.length<2){hb.innerHTML='';return}
+  const H=S.hist,W=320,Hh=64,xs=k=>8+k*(W-16)/Math.max(1,H.length-1),ys=v=>Hh-8-v*(Hh-16)/Math.max(.05,...H.map(h=>Math.max(...h.p)));
+  const line=i=>H.map((h,k)=>`${k?'L':'M'}${xs(k).toFixed(1)} ${ys(h.p[i]).toFixed(1)}`).join('');
+  const ri=riv?riv.i:-1;
+  hb.innerHTML=`<span class="lab">Andamento</span><svg class="spark" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Andamento della probabilità di vincere">${ri>=0?`<path d="${line(ri)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`:''}<path d="${line(0)}" fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><p class="small muted">Linea piena: tu. Tratteggio: ${riv?esc(riv.nm):''}. Giornate ${H[0].g}–${last.g}.</p>`;
+}
+document.getElementById('tab-stagione').addEventListener('input',e=>{
+  const S=seasonState(),t=e.target;
+  if(t.id==='se-played')S.played=Math.max(0,Math.min(38,Math.round(Number(t.value)||0)));
+  else if(t.id==='se-total')S.total=Math.max(1,Math.min(38,Math.round(Number(t.value)||38)));
+  else if(t.dataset.se!=null)S.rows[+t.dataset.se][t.dataset.k]=t.value;
+  save();
+});
+document.getElementById('se-go').addEventListener('click',()=>{
+  const S=seasonState(),b=document.getElementById('se-go');b.disabled=true;b.textContent='Calcolo…';
+  setTimeout(()=>{try{const p=seasonProbs(),g=Math.round(Number(S.played)||0);
+      S.hist=S.hist.filter(h=>h.g<g);S.hist.push({g,p,t:Date.now()});save();renderSeasonProbs()}
+    finally{b.disabled=false;b.textContent='Aggiorna probabilità'}},30);
+});
+
 /* ---------- Cronometro ---------- */
 function elapsed(){const t=state.timer;return t.acc+(t.start?Date.now()-t.start:0)}
 function fmt(ms){const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return [h,m,x].map(v=>String(v).padStart(2,'0')).join(':')}
@@ -1932,6 +2024,11 @@ function register(){
 
 loadDataset();
 setTab(state.tab||'lega');
+/* Sito pubblico: se accanto alla pagina c'è il file dei giocatori (giocatori.csv), lo usa al posto dei dati di esempio.
+   Con #admin resta il file caricato a mano. */
+(async()=>{if(location.hash==='#admin')return;
+  for(const f of ['giocatori.csv','dati/giocatori.csv']){try{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)continue;
+    const ds=buildDataset(await r.text(),f);if(ds.players.length){useDataset(ds);setTab(state.tab||'lega');return}}catch(e){}}})();
 </script>
 
 </body>
