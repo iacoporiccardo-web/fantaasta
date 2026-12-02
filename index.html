@@ -119,6 +119,19 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .addnew button{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 9px;cursor:pointer;font:700 .85rem var(--f-display);color:var(--ink)}
 
 .tlist{display:flex;flex-direction:column;gap:10px}
+.ai{border-color:var(--ink)}
+.ai summary{display:flex;gap:12px;align-items:flex-start;cursor:pointer;list-style:none}
+.ai summary::-webkit-details-marker{display:none}
+.ai summary::after{content:"Apri";margin-left:auto;font:600 .8rem var(--f-body);color:var(--muted);flex:none}
+.ai[open] summary::after{content:"Chiudi"}
+.aibadge,.aitag{background:var(--ink);color:var(--accent-ink);font:800 .72rem/1 var(--f-body);letter-spacing:.06em;border-radius:4px;padding:5px 6px;flex:none}
+.aitag{font-size:.62rem;padding:3px 5px}
+.aigrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 20px}
+.aigrid .wide{grid-column:1/-1}
+.teampick{display:flex;flex-wrap:wrap;gap:6px}
+.teampick .pill[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.airow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.aiwhy{font-size:.85rem;color:var(--muted)}
 .trow{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .trow-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .trow-h .nm{font-weight:600;flex:1;min-width:120px}
@@ -511,6 +524,19 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
       <h1>Strategia</h1>
       <p class="muted">Scegli modulo, budget per reparto e obiettivi. Per ogni obiettivo indichi in che slot lo vuoi: l'app ti dice in che slot lo collocano i numeri, con alternative simili e abbinamenti.</p>
     </div>
+    <details class="panel ai" id="aipanel">
+      <summary><span class="aibadge">AI</span><span><b>Non hai studiato? Lascia fare all'AI.</b> <span class="muted">Rispondi a poche domande: creo piano per reparto e obiettivi slot per slot.</span></span></summary>
+      <div class="aigrid">
+        <div class="field"><label>Stile</label><div class="seg small" data-ai="stile"><button type="button" data-val="conservativa">Conservativa</button><button type="button" data-val="equilibrata">Equilibrata</button><button type="button" data-val="aggressiva">Aggressiva</button></div><p class="hint" id="ai-stile-h"></p></div>
+        <div class="field"><label>Dove spendere</label><div class="seg small" data-ai="reparti"><button type="button" data-val="attacco">Attacco forte</button><button type="button" data-val="equilibrato">Equilibrato</button><button type="button" data-val="difesa">Solida dietro</button></div><p class="hint" id="ai-rep-h"></p></div>
+        <div class="field"><label for="ai-modulo">Modulo preferito</label><select id="ai-modulo"></select></div>
+        <div class="field"><label>Modificatori della lega</label><div class="seg small" data-aimod><button type="button" data-val="modDif">Modificatore difesa</button><button type="button" data-val="modPor">Modificatore portiere</button></div></div>
+        <div class="field"><label>Scommesse a basso costo</label><div class="seg small" data-ai="bets"><button type="button" data-val="0">Nessuna</button><button type="button" data-val="2">2</button><button type="button" data-val="4">4</button></div></div>
+        <div class="field"><label for="ai-cuore">Squadra del cuore</label><select id="ai-cuore"></select><p class="hint">Almeno un suo giocatore entra negli obiettivi.</p></div>
+        <div class="field wide"><label>Squadre che ti piacciono <span class="muted">(facoltativo)</span></label><div class="teampick" id="ai-teams"></div></div>
+      </div>
+      <div class="airow"><button class="btn" type="button" id="ai-go">Crea i miei obiettivi</button><span class="hint" id="ai-out"></span></div>
+    </details>
     <div class="grid2">
       <div class="panel">
         <div class="field"><label for="s-modulo">Modulo preferito</label><select id="s-modulo"></select></div>
@@ -1535,7 +1561,7 @@ function renderStrategia(){
   ROLES.forEach(r=>{const inp=document.getElementById('plan-'+r);if(document.activeElement!==inp)inp.value=c.plan[r];document.getElementById('plancr-'+r).textContent=planCr(r)+' cr'});
   document.getElementById('s-plan-tot').innerHTML=planTot===100?`Totale 100% · ${c.budget} cr`:`<span class="warnline">Totale ${planTot}%: porta la somma a 100%.</span>`;
   document.getElementById('slot-help').textContent=`Con ${n()} partecipanti, i primi ${n()} di ogni ruolo sono da 1° slot, i successivi ${n()} da 2° slot, e così via. Il bordo arancione indica lo slot suggerito dai numeri.`;
-  renderTargets();renderPiano();
+  renderTargets();renderPiano();renderAI();
 }
 function renderTargets(){
   const box=document.getElementById('s-targets');
@@ -1547,6 +1573,7 @@ function renderTargets(){
         <span class="tstats">${esc(statsLine(p))}${adv(p)?` · <b>${esc(playStyle(p))}</b> · indice ${adv(p).idx}`:''}</span>
         <span class="muted small">${s?'venduto · '+s.price+' cr':'~'+fairOf(p)+' cr'}</span>
         <button class="xbtn" type="button" data-rm="${p.id}" aria-label="Rimuovi ${esc(p.name)}">✕</button></div>
+      ${t.gen?`<div class="trow-h aiwhy"><span class="aitag">AI</span><span>${esc(t.why||'')}</span></div>`:''}
       <div class="trow-h"><div class="seg small" data-slot="${p.id}">${[1,2,3,4].map(k=>`<button type="button" data-val="${k}" aria-pressed="${t.slot===k}" class="${k===ss?'sugg-slot':''}"${k===ss?' title="Slot suggerito dai numeri"':''}>${k===4?'4°+':k+'°'}</button>`).join('')}</div>
         ${t.slot!==ss?`<span class="slotwarn">Per i numeri è un ${slotLabel(ss)}</span>`:''}</div>
       ${sim.length?`<div class="sugg"><b>Alternative simili:</b>${sim.map(q=>`<button type="button" class="pill" data-add="${q.id}" title="Aggiungi agli obiettivi">${esc(q.name)} · ${esc(q.team)} · ~${fairOf(q)}</button>`).join('')}</div>`:''}
@@ -1572,6 +1599,96 @@ document.getElementById('s-targets').addEventListener('click',e=>{
 });
 function addTarget(id){const p=getP(id);if(p&&!state.targets.some(t=>t.id===id))state.targets.push({id,slot:suggestedSlot(p)});save();renderStrategia()}
 bindSearch(document.getElementById('tq'),document.getElementById('tqlist'),p=>addTarget(p.id));
+
+/* ---------- Strategia guidata (AI) ---------- */
+const AI_PLAN={attacco:{P:7,D:13,C:27,A:53},equilibrato:{P:8,D:16,C:30,A:46},difesa:{P:11,D:21,C:30,A:38}};
+const AI_STYLE={conservativa:{top:.85,rest:1.08,cap:1.0,h:'Titolari sicuri, niente spese folli sul primo nome.'},
+  equilibrata:{top:1,rest:1,cap:1.12,h:'Un paio di colpi e una rosa senza buchi.'},
+  aggressiva:{top:1.3,rest:.88,cap:1.25,h:'Tutto sui big: rischi qualche buco in panchina.'}};
+function aiState(){if(!state.ai)state.ai={stile:'equilibrata',reparti:'equilibrato',modDif:false,modPor:false,bets:2,cuore:'',teams:[]};return state.ai}
+function aiPlan(){const a=aiState(),pl={...AI_PLAN[a.reparti]};if(a.modDif){pl.D+=3;pl.A-=3}if(a.modPor){pl.P+=2;pl.A-=2}return pl}
+function serieATeams(){return [...new Set(PLAYERS.map(p=>p.team))].sort((x,y)=>x.localeCompare(y,'it'))}
+function renderAI(){
+  const a=aiState(),c=state.config,box=document.getElementById('aipanel');if(!box)return;
+  if(!box.dataset.init){box.open=!state.targets.some(t=>t.gen);box.dataset.init='1'}
+  box.querySelectorAll('[data-ai]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(a[g.dataset.ai])===b.dataset.val))));
+  box.querySelectorAll('[data-aimod] button').forEach(b=>b.setAttribute('aria-pressed',String(!!a[b.dataset.val])));
+  document.getElementById('ai-stile-h').textContent=AI_STYLE[a.stile].h;
+  const pl=aiPlan();document.getElementById('ai-rep-h').textContent=ROLES.map(r=>r+' '+pl[r]+'%').join(' · ');
+  document.getElementById('ai-modulo').innerHTML=MODULI[c.modalita].map(m=>`<option${m===c.modulo?' selected':''}>${m}</option>`).join('');
+  const T=serieATeams();
+  document.getElementById('ai-cuore').innerHTML='<option value="">Nessuna</option>'+T.map(t=>`<option${t===a.cuore?' selected':''}>${esc(t)}</option>`).join('');
+  document.getElementById('ai-teams').innerHTML=T.map(t=>`<button type="button" class="pill" data-team="${esc(t)}" aria-pressed="${a.teams.includes(t)}">${esc(t)}</button>`).join('');
+}
+function aiGenerate(){
+  const a=aiState(),c=state.config,S=AI_STYLE[a.stile];
+  if(baseCredits(0)<=0){return{err:'Mancano i crediti: inseriscili in Lega (riquadro delle rose attuali).'}}
+  c.plan=aiPlan();resetCaches();
+  const keep=state.targets.filter(t=>!t.gen),used=new Set(keep.map(t=>t.id));
+  roster(0).forEach(x=>used.add(x.p.id));
+  const avail=q=>!q.custom&&!used.has(q.id)&&!saleOf(q.id);
+  const fav=new Set(a.teams),gen=[];
+  const score=q=>{const pr=proj(q);let s=val(q);
+    if(a.stile==='conservativa'&&q.tit<75)s*=.82;
+    if(a.stile==='aggressiva')s*=1+Math.max(0,pr.fm-roleMean(q.role))*.15;
+    if(fav.has(q.team))s*=1.08;if(q.team===a.cuore)s*=1.05;return s};
+  ROLES.forEach(r=>{
+    const W=slotWeights(r),SW=W.reduce((x,y)=>x+y,0)||1,B=planCr(r);
+    const have=count(0,r)+keep.filter(t=>{const p=getP(t.id);return p&&p.role===r}).length;
+    const want=Math.min(W.length,starters(r)+(r==='P'?(a.modPor?1:0):1));
+    let left=Math.max(0,B-spentRole(0,r)-keep.reduce((s,t)=>{const p=getP(t.id);return s+(p&&p.role===r?fairOf(p):0)},0));
+    for(let k=have;k<want;k++){
+      const st=k<starters(r),price=B*W[k]/SW*(k===0?S.top:S.rest);
+      const reserve=Math.max(0,W.length-k-1);
+      const cap=Math.min(price*S.cap,left-reserve);
+      const cand=all().filter(q=>q.role===r&&avail(q)&&fairOf(q)<=Math.max(1,cap)).sort((x,y)=>score(y)-score(x));
+      const q=cand[0];if(!q)break;
+      used.add(q.id);left-=fairOf(q);
+      const bits=[`${k+1}° ${r==='P'?'portiere':REPARTO[r]==='difesa'?'difensore':REPARTO[r]==='centrocampo'?'centrocampista':'attaccante'}${st?'':' (riserva)'}: nel piano vale ~${Math.round(price)} cr, prezzo atteso ~${fairOf(q)}`];
+      if(q.tit>=80)bits.push('titolare fisso');
+      if(fav.has(q.team))bits.push('squadra che ti piace');
+      if(q.team===a.cuore)bits.push('squadra del cuore');
+      gen.push({id:q.id,slot:suggestedSlot(q),gen:true,why:bits.join(' · ')});
+    }
+  });
+  // Squadra del cuore: almeno un giocatore
+  if(a.cuore&&!gen.concat(keep).some(t=>{const p=getP(t.id);return p&&p.team===a.cuore})){
+    const bud=baseCredits(0)*.12;
+    const q=all().filter(q=>q.team===a.cuore&&q.role!=='P'&&avail(q)&&fairOf(q)<=bud).sort((x,y)=>score(y)-score(x))[0];
+    if(q){const i=gen.map(t=>getP(t.id)).reduce((bi,p,j)=>p.role===q.role&&(bi<0||gen[j].slot>=gen[bi].slot)?j:bi,-1);
+      const t={id:q.id,slot:Math.max(2,suggestedSlot(q)),gen:true,why:`Squadra del cuore (${q.team}) · prezzo atteso ~${fairOf(q)}`};
+      if(i>=0&&gen[i].slot>1)gen[i]=t;else gen.push(t);used.add(q.id)}
+  }
+  // Scommesse
+  const betCap=Math.max(3,Math.round(baseCredits(0)*.025));
+  const bets=all().filter(q=>q.role!=='P'&&avail(q)&&!gen.some(t=>t.id===q.id)&&fairOf(q)<=betCap)
+    .map(q=>({q,u:proj(q).fm-roleMean(q.role)+(q.tit<70?.15:0)+(fav.has(q.team)?.05:0)})).filter(x=>x.u>-.25).sort((x,y)=>y.u-x.u);
+  const pick=[],per={},costOf=L=>L.reduce((s,t)=>{const p=getP(t.id);return s+(p?fairOf(p):0)},0);
+  let spent=costOf(keep.concat(gen))+roster(0).reduce((s,x)=>s+x.price,0),nT=keep.length+gen.length+roster(0).length;
+  for(const x of bets){if(pick.length>=Number(a.bets))break;if((per[x.q.role]||0)>=2)continue;
+    if(spent+fairOf(x.q)>baseCredits(0)-Math.max(0,minSlots()-nT-1)*1.6)continue;
+    per[x.q.role]=(per[x.q.role]||0)+1;pick.push(x.q);spent+=fairOf(x.q);nT++}
+  pick.forEach(q=>gen.push({id:q.id,slot:4,gen:true,why:`Scommessa: proiezione FM ${proj(q).fm.toFixed(2)}${q.tit<70?', se trova spazio può esplodere':', rende più di quanto costa'} · ~${fairOf(q)} cr`}));
+  const betsShort=Number(a.bets)-pick.length;
+  state.targets=keep.concat(gen);save();
+  const cost=state.targets.reduce((s,t)=>{const p=getP(t.id);return s+(p?fairOf(p):0)},0);
+  return{n:gen.length,cost,keep:keep.length,betsShort};
+}
+document.getElementById('aipanel').addEventListener('click',e=>{
+  const a=aiState();
+  const b=e.target.closest('[data-ai] button');if(b){const k=b.parentElement.dataset.ai;a[k]=k==='bets'?+b.dataset.val:b.dataset.val;save();renderAI();return}
+  const m=e.target.closest('[data-aimod] button');if(m){a[m.dataset.val]=!a[m.dataset.val];save();renderAI();return}
+  const t=e.target.closest('[data-team]');if(t){const x=t.dataset.team;a.teams=a.teams.includes(x)?a.teams.filter(y=>y!==x):a.teams.concat(x);save();renderAI();return}
+  if(e.target.closest('#ai-go')){const r=aiGenerate(),out=document.getElementById('ai-out');
+    if(r.err){out.innerHTML=`<span class="warnline">${esc(r.err)}</span>`;return}
+    renderStrategia();
+    out.textContent=`Fatto: ${r.n} obiettivi AI${r.keep?` (tenuti i tuoi ${r.keep})`:''}. Costo atteso ${r.cost} cr su ${baseCredits(0)}: il resto completa la rosa.${r.betsShort>0?` ${r.betsShort===1?'Una scommessa':r.betsShort+' scommesse'} non ci stava${r.betsShort===1?'':'no'} nel budget.`:''} Puoi cambiarli o toglierli qui sotto.`;
+    document.getElementById('s-targets').scrollIntoView({behavior:'smooth',block:'start'})}
+});
+document.getElementById('aipanel').addEventListener('change',e=>{
+  if(e.target.id==='ai-modulo'){state.config.modulo=e.target.value;resetCaches();save();renderStrategia()}
+  if(e.target.id==='ai-cuore'){aiState().cuore=e.target.value;save()}
+});
 
 /* ---------- Cronometro ---------- */
 function elapsed(){const t=state.timer;return t.acc+(t.start?Date.now()-t.start:0)}

@@ -99,3 +99,9 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 2. Vincoli di ruolo Mantra.
 3. Riconoscimento vocale del giocatore chiamato.
 4. Pagamento, landing page, slide di presentazione.
+
+## v1.2 — Strategia guidata (AI)
+- Pannello in cima a Strategia "Non hai studiato? Lascia fare all'AI": stile (conservativa/equilibrata/aggressiva), dove spendere (attacco forte P7 D13 C27 A53 / equilibrato P8 D16 C30 A46 / solida dietro P11 D21 C30 A38), modulo, modificatori (difesa +3 D da A, portiere +2 P da A), scommesse 0/2/4, squadra del cuore, squadre preferite.
+- "Crea i miei obiettivi": imposta piano e modulo, genera obiettivi {gen:true, why} per titolari + 1 riserva per reparto, scegliendo per ogni posto il miglior val() con fairOf ≤ prezzo di piano × cap di stile, tenendo crediti per i posti restanti. Sostituisce solo gli obiettivi AI precedenti; quelli manuali restano.
+- Cuore: almeno un giocatore (≤12% budget). Scommesse: fair ≤ 2,5% budget, upside su proiezione FM, entro budget.
+- Stato in state.ai.
