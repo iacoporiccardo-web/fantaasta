@@ -1,0 +1,7 @@
+# Dati Sportmonks: mai su GitHub (repo pubblico = redistribuzione dei dati grezzi)
+dati/sportmonks/
+dati/giocatori*.csv
+dati/*.json
+.env
+*.token
+__pycache__/
