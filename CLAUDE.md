@@ -124,3 +124,9 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Strategia → Consigli: Oggettivi (ultime due stagioni pesate per presenze) / Proiettivi (+ ultime 5 partite contate doppie, tendenza tra stagioni ×0,25, età: ≤23 fino a +0,16, ≥32 fino a −0,16, regressione ×0,7). Default oggettivi.
 - Nuove colonne facoltative: partite_disponibili (presenze contate sulle partite in cui era in squadra), fm_ultime5, presenze_ultime5, eta. Da generare con lo script Sportmonks.
 - Tipo d'asta "Alfabetica": ordine P→D→C→A, cognome A→Z (ultima parola o da particella De/Di/Van…). "Prossimo in ordine" chiama il successivo; card e obiettivi mostrano n° nell'ordine e quanti della stessa fascia (prezzo atteso ±30%) escono dopo. Effetto sui prezzi non codificato: le fonti si contraddicono, lo misureremo con le aste della beta.
+
+## v1.6 — Scheda giocatore "B" (scelta da Iacopo il 2/12)
+- Colonna della decisione a sinistra (sfondo --accent): verdetto, Offri fino a grande, affare/atteso, vittoria se lo prendi (+ se va al rivale, prezzo per bloccarlo). A destra: nome, statistiche in una riga, 3 motivi (posto in squadra, ordine alfabetico o crediti dopo, contendenti), "Se te lo soffiano" (3 alternative cliccabili), link al profilo completo sotto.
+- Campetto e mini-stagione tolti dalla card; la proiezione è nel profilo sotto.
+- Barra probabilità: a inizio asta (nessuna vendita) tutti alla pari invece del rumore della simulazione.
+- Bozza grafica: https://claude.ai/artifact/Scix6gvknjzH6R512bfmZi
