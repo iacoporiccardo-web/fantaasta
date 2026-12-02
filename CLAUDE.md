@@ -118,3 +118,9 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - lineupValue riscritto come la simulazione (riserve a cascata con disponibilità che si consuma): prima favoriva la panchina profonda, gli avversari sceglievano il 3-5-2 e "Tu" partiva al 20% invece del 12,5%.
 - Fix: crash con dati senza statistiche avanzate complete; profili REAL disattivati con dataset caricato.
 - Aperto: prezzo squadra dei portieri a inizio asta altissimo (Svilar 123): pesa poco (10%) all'inizio ma va rivisto.
+
+## v1.5 — Consigli oggettivi/proiettivi, asta alfabetica, partite disponibili
+- Una sola FM (la nostra); come si calcola va spiegato nella landing page. Niente regolazioni di "fiducia" per l'utente (decisione di Iacopo: semplicità).
+- Strategia → Consigli: Oggettivi (ultime due stagioni pesate per presenze) / Proiettivi (+ ultime 5 partite contate doppie, tendenza tra stagioni ×0,25, età: ≤23 fino a +0,16, ≥32 fino a −0,16, regressione ×0,7). Default oggettivi.
+- Nuove colonne facoltative: partite_disponibili (presenze contate sulle partite in cui era in squadra), fm_ultime5, presenze_ultime5, eta. Da generare con lo script Sportmonks.
+- Tipo d'asta "Alfabetica": ordine P→D→C→A, cognome A→Z (ultima parola o da particella De/Di/Van…). "Prossimo in ordine" chiama il successivo; card e obiettivi mostrano n° nell'ordine e quanti della stessa fascia (prezzo atteso ±30%) escono dopo. Effetto sui prezzi non codificato: le fonti si contraddicono, lo misureremo con le aste della beta.

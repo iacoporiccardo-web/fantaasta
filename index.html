@@ -473,7 +473,7 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
           <div class="seg" data-group="config.fase"><button type="button" data-val="iniziale">Asta iniziale</button><button type="button" data-val="riparazione">Asta di riparazione</button></div>
         </div>
         <div class="field"><span class="lab">Tipo d'asta</span>
-          <div class="seg" data-group="config.tipoAsta"><button type="button" data-val="chiamata">A chiamata</button><button type="button" data-val="random">Random</button></div>
+          <div class="seg" data-group="config.tipoAsta"><button type="button" data-val="chiamata">A chiamata</button><button type="button" data-val="random">Random</button><button type="button" data-val="alfabetica">Alfabetica</button></div>
         </div>
         <div class="field"><label for="f-formato">Formato</label>
           <select id="f-formato" data-bind="config.formato">
@@ -553,6 +553,8 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
     </details>
     <div class="grid2">
       <div class="panel">
+        <div class="field"><label>Consigli</label><div class="seg small" data-group="config.consigli"><button type="button" data-val="oggettivi">Oggettivi</button><button type="button" data-val="proiettivi">Proiettivi</button></div>
+          <p class="hint" id="s-consigli-h"></p></div>
         <div class="field"><label for="s-modulo">Modulo preferito</label><select id="s-modulo"></select></div>
         <p class="hint" id="s-starters"></p>
         <h3>Budget per reparto</h3>
@@ -711,7 +713,7 @@ const SAMPLE=RAW.map(([name,team,role,mantra,v,fm,tit,rig])=>({id:slug(name+'-'+
 /* ---------- Stato ---------- */
 const DEFAULT={
   tab:'lega',
-  config:{modalita:'classic',formato:'calendario',tipoAsta:'chiamata',partecipanti:8,budget:500,data:'',
+  config:{modalita:'classic',formato:'calendario',tipoAsta:'chiamata',consigli:'oggettivi',partecipanti:8,budget:500,data:'',
     nomi:['Tu','Avversario 2','Avversario 3','Avversario 4','Avversario 5','Avversario 6','Avversario 7','Avversario 8'],
     rosa:{P:3,D:8,C:8,A:6},mantra:{portieri:3,maxRosa:25},fase:'iniziale',rip:{teams:[]},modulo:'3-4-3',plan:{P:7,D:16,C:29,A:48}},
   targets:[{id:'svilar-roma',slot:1},{id:'malen-roma',slot:1}],
@@ -799,7 +801,7 @@ const REF_TOP3={P:28.7,D:37,C:58.3,A:140};/* P 40·28·18, D 45·36·30, C 75·5
 function refShare(r){return REF_TOP3[r]/(8*475*MARKET_SHARE[r])}
 const TAGS={convince:{l:'Mi convince',fm:.12,pres:0},crescita:{l:'In crescita',fm:.2,pres:.05},rigori:{l:'Nuovo rigorista',fm:.2,pres:0},ballottaggio:{l:'Ballottaggio',fm:0,pres:-.2},infortunio:{l:'Infortunato',fm:0,pres:-.35},dubbio:{l:'Non mi convince',fm:-.15,pres:-.05}};
 function history(p){
-  if(p.hist){const h=p.hist.slice(-2).map(x=>({stag:x.stag,pres:x.pres,fm:x.fm,gp:x.gp||38,p38:x.pres*38/(x.gp||38)}));return h.length>1?h:[{stag:'',pres:0,fm:h[0].fm,gp:38,p38:0},h[0]]}
+  if(p.hist){const h=p.hist.slice(-2).map(x=>({stag:x.stag,pres:x.pres,fm:x.fm,gp:x.gp||38,p38:x.pres*38/(x.gp||38),fm5:x.fm5,p5:x.p5,eta:x.eta}));return h.length>1?h:[{stag:'',pres:0,fm:h[0].fm,gp:38,p38:0},h[0]]}
   const s2=season(p);if(!s2)return[];
   const j=h01(p.id+'#24')-.5,pres1=Math.max(0,Math.min(38,Math.round(s2.pres+j*9))),fm1=Math.round((p.fm+j*.5)*100)/100;
   return[{stag:'2024/25',pres:pres1,fm:fm1},{stag:'2025/26',pres:s2.pres,fm:p.fm}];
@@ -809,14 +811,23 @@ function roleMean(r){if(!_roleMean){_roleMean={};ROLES.forEach(k=>{const a=PLAYE
 function projRaw(p){
   const tags=(state.tags&&state.tags[p.id])||[],adj=[];
   if(p.custom){return{fm:p.role==='P'?4.8:5.9,pres:15,adj:[{l:'Giocatore aggiunto a mano: proiezione prudente',v:''}],h:[]}}
-  const h=history(p),[a,b]=h,W=.35*a.pres+.65*b.pres,m=roleMean(p.role);
-  const wfm=W?(.35*a.pres*a.fm+.65*b.pres*b.fm)/W:m,K=REGR_K[p.role];
+  const h=history(p),[a,b]=h,m=roleMean(p.role),PRO=state.config.consigli==='proiettivi';
+  /* Proiettivi: le ultime 5 partite contano doppio dentro l'ultima stagione */
+  let bfm=b.fm,bw=b.pres;
+  if(PRO&&b.fm5!=null&&b.p5>=3){bw=b.pres+2*b.p5;bfm=(b.pres*b.fm+2*b.p5*b.fm5)/bw;adj.push({l:`Forma: ultime ${b.p5} partite a ${b.fm5.toFixed(2)}`,v:(bfm-b.fm>=0?'+':'')+(bfm-b.fm).toFixed(2)})}
+  const W=.35*a.pres+.65*bw,wfm=W?(.35*a.pres*a.fm+.65*bw*bfm)/W:m,K=REGR_K[p.role]*(PRO?.7:1);
   /* presenze attese su 38: se la stagione è in corso le presenze si riportano a 38; se l'anno prima non c'era, pesa solo quest'anno */
   const pa=a.p38??a.pres,pb=b.p38??b.pres,wa=a.pres?.25:0;
   let fm=(W*wfm+K*m)/(W+K),pres=wa*pa+(.8-wa)*pb+.2*38*p.tit/100;
   adj.push({l:a.pres?`Media pesata ${a.stag} (${a.fm.toFixed(2)}) e ${b.stag} (${b.fm.toFixed(2)})`:`Fantamedia ${b.stag}`,v:wfm.toFixed(2)});
   if(Math.abs(fm-wfm)>=.02)adj.push({l:`Correzione verso la media del ruolo (${m.toFixed(2)}), più forte se le presenze sono poche`,v:(fm-wfm>0?'+':'')+(fm-wfm).toFixed(2)});
   if(p.rig&&!tags.includes('rigori')){fm+=.08;adj.push({l:'Rigorista',v:'+0.08'})}
+  if(PRO){
+    /* tendenza tra le due stagioni: se cresceva, una parte della crescita continua */
+    if(a.pres>=15&&b.pres>=8){const d=Math.max(-.6,Math.min(.6,b.fm-a.fm))*.25;if(Math.abs(d)>=.02){fm+=d;adj.push({l:`Tendenza da ${a.stag} a ${b.stag}`,v:(d>0?'+':'')+d.toFixed(2)})}}
+    /* età: i giovani di solito migliorano, dopo i 31 anni si cala */
+    const e=b.eta;if(e){const d=e<=23?Math.min(.16,(24-e)*.04):e>=32?-Math.min(.16,(e-31)*.04):0;if(d){fm+=d;adj.push({l:`Età (${e} anni)`,v:(d>0?'+':'')+d.toFixed(2)})}}
+  }
   const ad=adv(p);
   if(ad){
     if(p.role==='A'&&b.pres>=10&&Math.abs(ad.raw.finish)>=1.5){const d=-Math.max(-.25,Math.min(.25,ad.raw.finish*3/b.pres*.5));fm+=d;
@@ -942,6 +953,7 @@ function evaluate(p){
   const pct=Math.round((tr-1)*100),own=ratios(q=>q.role===r).length>0,where=own?`${IN[r]}`:'finora';
   if(pct>=8)R.push(`Asta calda ${where}: prezzi +${pct}% sulle stime.`);
   else if(pct<=-8)R.push(`Asta fredda ${where}: si compra il ${Math.abs(pct)}% sotto stima.`);
+  {const al=alphaLine(p);if(al)R.splice(Math.min(1,R.length),0,al)}
   const pp=proj(p),comps=similar(p,5).filter(q=>proj(q).fm>=pp.fm-.2&&q.id!==p.id);
   if(comps.length&&fair>=3){
     let dem=0;teams().forEach((nm,i)=>{if(i&&canBuy(i,r)&&maxBid(i)>1)dem+=Math.max(0,macroNeed(r)-count(i,r))});
@@ -1325,7 +1337,7 @@ function advBlock(p){
    rigori_segnati, rigori_sbagliati, gol_subiti, porte_inviolate, rigori_parati, media_voto, statistiche avanzate
    (vedi COLS_ADV) e giudizio_giornali (testo libero, la sintesi scritta da noi). */
 const COLS_REQ=['nome','squadra','ruolo','stagione','presenze','fantamedia'];
-const COLS_OPT=['ruoli_mantra','quotazione','titolarita','rigorista','minuti','gol','assist','ammonizioni','espulsioni','rigori_segnati','rigori_sbagliati','gol_subiti','porte_inviolate','rigori_parati','media_voto'];
+const COLS_OPT=['partite_disponibili','fm_ultime5','presenze_ultime5','eta','ruoli_mantra','quotazione','titolarita','rigorista','minuti','gol','assist','ammonizioni','espulsioni','rigori_segnati','rigori_sbagliati','gol_subiti','porte_inviolate','rigori_parati','media_voto'];
 const COLS_ADV=['contrasti','intercetti','respinte','duelli_vinti_pct','duelli_aerei_vinti','passaggi','passaggi_precisi_pct','passaggi_chiave','grandi_occasioni_create','grandi_occasioni_sprecate','dribbling_riusciti','tiri','tiri_in_porta_pct','xg','parate','parate_in_area','errori_gol'];
 const COLS_TXT=['giudizio_giornali'];
 const DKEY='fantaasta-dati-v1';
@@ -1350,7 +1362,7 @@ function buildDataset(text,fileName){
   rows.slice(1).forEach((r,ix)=>{const o={};H.forEach((h,k)=>o[h]=(r[k]??'').trim());
     const ruolo=o.ruolo.toUpperCase().slice(0,1);if(!o.nome||!ROLES.includes(ruolo)){errs.push(`riga ${ix+2}: nome o ruolo non valido`);return}
     const pres=num(o.presenze),fm=num(o.fantamedia);if(pres===undefined||fm===undefined){errs.push(`riga ${ix+2}: presenze o fantamedia mancanti`);return}
-    const s={stag:o.stagione,team:o.squadra,pres,fm,min:num(o.minuti),g:num(o.gol),a:num(o.assist),amm:num(o.ammonizioni),esp:num(o.espulsioni),rs:num(o.rigori_segnati),rsb:num(o.rigori_sbagliati),gs:num(o.gol_subiti),cs:num(o.porte_inviolate),rp:num(o.rigori_parati),mv:num(o.media_voto),adv:{}};
+    const s={stag:o.stagione,team:o.squadra,pres,fm,min:num(o.minuti),g:num(o.gol),a:num(o.assist),amm:num(o.ammonizioni),esp:num(o.espulsioni),rs:num(o.rigori_segnati),rsb:num(o.rigori_sbagliati),gs:num(o.gol_subiti),cs:num(o.porte_inviolate),rp:num(o.rigori_parati),mv:num(o.media_voto),avail:num(o.partite_disponibili),fm5:num(o.fm_ultime5),p5:num(o.presenze_ultime5),eta:num(o.eta),adv:{}};
     COLS_ADV.forEach(c=>{const v=num(o[c]);if(v!==undefined)s.adv[c]=v});
     const k=norm(o.nome);if(!by.has(k))by.set(k,{name:o.nome,role:ruolo,rows:[],mantra:'',v:undefined,tit:undefined,rig:undefined,giud:''});
     const P=by.get(k);P.rows.push(s);P.role=ruolo;if(o.ruoli_mantra)P.mantra=o.ruoli_mantra;
@@ -1363,7 +1375,9 @@ function buildDataset(text,fileName){
   const seasons=[...new Set(players.flatMap(p=>p.hist.map(h=>h.stag)))].sort();
   /* Stagione in corso: le giornate giocate sono il massimo delle presenze in quella stagione. Le presenze si riportano a 38. */
   const GP={};players.forEach(p=>p.hist.forEach(h=>{GP[h.stag]=Math.max(GP[h.stag]||0,h.pres)}));
-  players.forEach(p=>{p.hist.forEach(h=>{h.gp=GP[h.stag]>=34?38:Math.max(1,GP[h.stag])});const l=p.hist[p.hist.length-1];
+  players.forEach(p=>{p.hist.forEach(h=>{const lg=GP[h.stag]>=34?38:Math.max(1,GP[h.stag]);h.lg=lg;
+      /* partite in cui il giocatore era in squadra: chi arriva a gennaio non viene penalizzato */
+      h.gp=h.avail>0?Math.max(h.pres,Math.min(lg,h.avail)):lg});const l=p.hist[p.hist.length-1];
     if(p.tit===undefined||p.tit===null||isNaN(p.tit))p.tit=Math.round(Math.min(100,l.pres/l.gp*100))});
   const withAdv=players.filter(p=>Object.keys(p.hist[p.hist.length-1].adv).length).length;
   return{name:fileName||'file',players,seasons,errs,ignored,withAdv,hasQuot:players.some(p=>p.v>1)};
@@ -1610,6 +1624,8 @@ lega.addEventListener('click',e=>{
 });
 
 /* ---------- 2. Strategia ---------- */
+document.getElementById('tab-strategia').addEventListener('click',e=>{const b=e.target.closest('[data-group] button');if(!b||!b.closest('#tab-strategia'))return;
+  setPath(b.parentElement.dataset.group,b.dataset.val);resetCaches();save();renderStrategia()});
 function renderStrategia(){
   const c=state.config;
   document.getElementById('s-modulo').innerHTML=MODULI[c.modalita].map(m=>`<option${m===c.modulo?' selected':''}>${m}</option>`).join('');
@@ -1625,6 +1641,8 @@ function renderStrategia(){
   ROLES.forEach(r=>{const inp=document.getElementById('plan-'+r);if(document.activeElement!==inp)inp.value=c.plan[r];document.getElementById('plancr-'+r).textContent=planCr(r)+' cr'});
   document.getElementById('s-plan-tot').innerHTML=planTot===100?`Totale 100% · ${c.budget} cr`:`<span class="warnline">Totale ${planTot}%: porta la somma a 100%.</span>`;
   document.getElementById('slot-help').textContent=`Con ${n()} partecipanti, i primi ${n()} di ogni ruolo sono da 1° slot, i successivi ${n()} da 2° slot, e così via. Il bordo arancione indica lo slot suggerito dai numeri.`;
+  document.querySelectorAll('#tab-strategia [data-group]').forEach(g=>{const v=getPath(g.dataset.group);g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.val===v))});
+  const ch=document.getElementById('s-consigli-h');if(ch)ch.textContent=state.config.consigli==='proiettivi'?'Statistiche più forma delle ultime 5 partite, tendenza tra le due stagioni ed età.':'Solo statistiche: le ultime due stagioni, pesate per presenze.';
   renderTargets();renderPiano();renderAI();
 }
 function renderTargets(){
@@ -1637,6 +1655,7 @@ function renderTargets(){
         <span class="tstats">${esc(statsLine(p))}${adv(p)?` · <b>${esc(playStyle(p))}</b> · indice ${adv(p).idx}`:''}</span>
         <span class="muted small">${s?'venduto · '+s.price+' cr':'~'+fairOf(p)+' cr'}</span>
         <button class="xbtn" type="button" data-rm="${p.id}" aria-label="Rimuovi ${esc(p.name)}">✕</button></div>
+      ${state.config.tipoAsta==='alfabetica'&&!s?(()=>{const tp=tierPeers(p);return `<div class="trow-h aiwhy"><span>N° ${orderIndex(p)+1} nell'ordine${tp?` · ${tp.after.length?`dopo di lui ${tp.after.length} della stessa fascia`:'<b>ultimo della sua fascia</b>'}`:''}</span></div>`})():''}
       ${t.gen?`<div class="trow-h aiwhy"><span class="aitag">AI</span><span>${esc(t.why||'')}</span></div>`:''}
       <div class="trow-h"><div class="seg small" data-slot="${p.id}">${[1,2,3,4].map(k=>`<button type="button" data-val="${k}" aria-pressed="${t.slot===k}" class="${k===ss?'sugg-slot':''}"${k===ss?' title="Slot suggerito dai numeri"':''}>${k===4?'4°+':k+'°'}</button>`).join('')}</div>
         ${t.slot!==ss?`<span class="slotwarn">Per i numeri è un ${slotLabel(ss)}</span>`:''}</div>
@@ -1663,6 +1682,23 @@ document.getElementById('s-targets').addEventListener('click',e=>{
 });
 function addTarget(id){const p=getP(id);if(p&&!state.targets.some(t=>t.id===id))state.targets.push({id,slot:suggestedSlot(p)});save();renderStrategia()}
 bindSearch(document.getElementById('tq'),document.getElementById('tqlist'),p=>addTarget(p.id));
+
+
+/* ---------- Asta alfabetica ---------- */
+/* Ordine: ruolo (P, D, C, A), poi cognome dalla A alla Z. Il cognome è l'ultima parola del nome, o dalla particella (De, Di, Van...) in poi. */
+const PARTICLES=new Set(['de','di','da','del','della','dello','dei','van','von','der','dos','das','do','le','la','el','al','ter','ten','mac']);
+function surname(n){const t=String(n).trim().split(/\s+/);if(t.length<2)return t[0]||'';for(let i=1;i<t.length-1;i++)if(PARTICLES.has(t[i].toLowerCase()))return t.slice(i).join(' ');return t[t.length-1]}
+let _ord=null,_ordKey='';
+function orderIndex(p){const k=(DATASET?DATASET.name:'s')+all().length;if(_ordKey!==k){_ordKey=k;_ord=new Map();
+    all().slice().sort((x,y)=>ROLES.indexOf(x.role)-ROLES.indexOf(y.role)||norm(surname(x.name)).localeCompare(norm(surname(y.name)),'it')).forEach((q,i)=>_ord.set(q.id,i))}
+  return _ord.get(p.id)??0}
+/* Giocatori della stessa fascia (prezzo atteso simile) ancora da vendere, prima e dopo nell'ordine */
+function tierPeers(p){const f=fairOf(p);if(f<6)return null;const i=orderIndex(p);
+  const peers=all().filter(q=>q.role===p.role&&q.id!==p.id&&!saleOf(q.id)&&!q.custom&&fairOf(q)>=f*.7&&fairOf(q)<=f*1.35);
+  return{after:peers.filter(q=>orderIndex(q)>i).sort((x,y)=>orderIndex(x)-orderIndex(y)),before:peers.filter(q=>orderIndex(q)<i)}}
+function alphaLine(p){if(state.config.tipoAsta!=='alfabetica')return '';const t=tierPeers(p);if(!t)return '';
+  if(!t.after.length)return `In ordine alfabetico è l'ultimo della sua fascia (~${fairOf(p)} cr): dopo di lui non ne escono altri così.`;
+  return `Dopo di lui ${t.after.length===1?'esce ancora uno':'escono ancora '+t.after.length} della sua fascia: ${t.after.slice(0,3).map(q=>q.name.split(' ').slice(-1)[0]).join(', ')}${t.after.length>3?'…':''}.`}
 
 /* ---------- Strategia guidata (AI) ---------- */
 const AI_PLAN={attacco:{P:7,D:13,C:27,A:53},equilibrato:{P:8,D:16,C:30,A:46},difesa:{P:11,D:21,C:30,A:38}};
@@ -1828,7 +1864,7 @@ setInterval(tick,1000);
 
 /* ---------- 3. Asta live ---------- */
 function renderAsta(){
-  document.getElementById('rand').textContent=state.config.tipoAsta==='random'?'Estrai il prossimo':'Simula chiamata';
+  document.getElementById('rand').textContent=state.config.tipoAsta==='random'?'Estrai il prossimo':state.config.tipoAsta==='alfabetica'?'Prossimo in ordine':'Simula chiamata';
   document.getElementById('randroles').innerHTML=[['','Tutti'],...ROLES.map(r=>[r,r])].map(([v,l])=>`<button type="button" data-rr="${v}" aria-pressed="${state.randRole===v}">${l}</button>`).join('');
   renderCard();renderCoach();renderSide();renderXI();renderLog();tick();
   clearTimeout(window._wt);window._wt=setTimeout(()=>{renderWinbar();if(state.current)renderImpact(state.current);markScroll()},30);
@@ -2012,7 +2048,9 @@ function pick(p){state.current=p.id;ui.buyer=null;ui.price='';ui.err='';save();r
 bindSearch(document.getElementById('q'),document.getElementById('qlist'),pick);
 document.getElementById('rand').addEventListener('click',()=>{
   const pool=all().filter(p=>!saleOf(p.id)&&p.id!==state.current&&(!state.randRole||p.role===state.randRole));
-  if(!pool.length)return;startClock();pick(pool[Math.floor(Math.random()*pool.length)]);
+  if(!pool.length)return;startClock();
+  if(state.config.tipoAsta==='alfabetica'){const cp=state.current&&getP(state.current),cur=cp?orderIndex(cp):-1,o=pool.map(p=>[orderIndex(p),p]).sort((x,y)=>x[0]-y[0]);pick((o.find(x=>x[0]>cur)||o[0])[1]);return}
+  pick(pool[Math.floor(Math.random()*pool.length)]);
 });
 document.getElementById('randroles').addEventListener('click',e=>{const b=e.target.closest('[data-rr]');if(!b)return;state.randRole=b.dataset.rr;save();renderAsta()});
 const asta=document.getElementById('tab-asta');
