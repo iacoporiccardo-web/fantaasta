@@ -3,7 +3,7 @@
 Cosa fai tu (Iacopo), in ordine. Tempo stimato: 30–45 minuti.
 
 ## 1. Attiva la prova gratuita Sportmonks (5 min)
-1. Vai su my.sportmonks.com, accedi o registrati con iacoporiccardo@gmail.com.
+1. Vai su my.sportmonks.com, accedi o registrati con lo stesso indirizzo con cui hai scritto a Sportmonks (così la loro risposta resta collegata al tuo account).
 2. Scegli il piano **Starter** con la lega **Serie A** e avvia la prova di 14 giorni (chiede la carta).
 3. Segna in calendario il giorno 12 della prova: lì decidi se tenerlo (29 € + IVA al mese) o annullare.
 4. Nel pannello, sezione **API / Tokens**, crea un token. Copialo: serve al punto 3.
