@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 </head>
 <body>
-<title>FantaAsta</title>
+<title>fantAsta facIle</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,7 +55,8 @@ p{margin:0}
 
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
 .topin{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px;flex-wrap:wrap}
-.brand{font-family:var(--f-display);font-size:1.6rem;font-weight:700;line-height:1}
+.brand{display:flex;align-items:flex-end;gap:8px;line-height:1}
+.wordmark{height:24px;width:auto;display:block;color:var(--ink);--brand:var(--bad)}
 .brand b{color:var(--ink);font-weight:400}
 .brand small{margin-left:6px;font-family:var(--f-body);font-size:.75rem;font-weight:600;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
 .steps{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:999px}
@@ -274,6 +275,9 @@ tr:last-child td{border-bottom:0}
 .kv b{font:700 1.25rem/1.1 var(--f-display)}
 .comment{font-size:.92rem}
 .rivals{display:flex;flex-direction:column;gap:3px}
+.ripgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
+.ripcard{border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ripcard textarea{font:400 .9rem var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px;resize:vertical;width:100%}
 .style{font-size:.95rem}
 .tag.real{background:var(--ok-bg);color:var(--ok)}
 .signals{display:flex;flex-wrap:wrap;gap:6px}
@@ -409,7 +413,7 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
 
 <header class="top">
   <div class="wrap topin">
-    <div class="brand">Fanta<b>Asta</b><small>prototipo</small></div>
+    <div class="brand"><svg class="wordmark" viewBox="0 -2127 19372 2239" role="img" aria-label="fantAsta facIle"><path d="M1028 -1536V-1176H735V0H247V-1176H40V-1536H247V-1614Q247 -1881 393.5 -2012.5Q540 -2144 775 -2144Q876 -2144 967.0 -2128.5Q1058 -2113 1101 -2101L1023 -1743Q996 -1751 958.0 -1757.5Q920 -1764 885 -1764Q800 -1764 767.5 -1726.0Q735 -1688 735 -1622V-1536Z M1570.28 26Q1350.28 26 1207.78 -86.0Q1065.28 -198 1065.28 -426Q1065.28 -596 1143.28 -696.5Q1221.28 -797 1351.28 -845.5Q1481.28 -894 1636.28 -907Q1833.28 -924 1916.78 -949.0Q2000.28 -974 2000.28 -1044V-1049Q2000.28 -1126 1947.28 -1168.0Q1894.28 -1210 1804.28 -1210Q1707.28 -1210 1648.28 -1168.0Q1589.28 -1126 1573.28 -1052L1122.28 -1068Q1151.28 -1278 1324.78 -1417.0Q1498.28 -1556 1808.28 -1556Q2004.28 -1556 2157.7799999999997 -1495.5Q2311.2799999999997 -1435 2399.7799999999997 -1321.0Q2488.2799999999997 -1207 2488.2799999999997 -1044V0H2028.28V-214H2016.28Q1888.28 26 1570.28 26ZM1721.28 -294Q1838.28 -294 1920.78 -364.0Q2003.28 -434 2003.28 -546V-692Q1962.28 -670 1887.78 -655.0Q1813.28 -640 1745.28 -630Q1528.28 -597 1528.28 -450Q1528.28 -374 1582.28 -334.0Q1636.28 -294 1721.28 -294Z M3148.56 -876V0H2659.56V-1536H3124.56V-1254H3141.56Q3192.56 -1394 3315.56 -1475.0Q3438.56 -1556 3608.56 -1556Q3770.56 -1556 3890.06 -1484.0Q4009.56 -1412 4076.0599999999995 -1282.0Q4142.5599999999995 -1152 4141.5599999999995 -979V0H3652.56V-883Q3653.56 -1011 3588.06 -1083.0Q3522.56 -1155 3406.56 -1155Q3290.56 -1155 3220.06 -1081.0Q3149.56 -1007 3148.56 -876Z M5185.84 -1536V-1176H4908.84V-483Q4908.84 -415 4941.34 -387.5Q4973.84 -360 5032.84 -360Q5060.84 -360 5092.34 -365.5Q5123.84 -371 5139.84 -375L5213.84 -22Q5178.84 -12 5115.84 2.5Q5052.84 17 4963.84 22Q4704.84 34 4561.34 -81.0Q4417.84 -196 4419.84 -429V-1176H4216.84V-1536H4419.84V-1904H4908.84V-1536Z M8696.4 -1067 8247.4 -1055Q8237.4 -1128 8174.4 -1174.5Q8111.4 -1221 8014.4 -1221Q7929.4 -1221 7869.9 -1187.5Q7810.4 -1154 7811.4 -1095Q7810.4 -1051 7847.9 -1017.5Q7885.4 -984 7982.4 -964L8278.4 -908Q8731.4 -821 8734.4 -492Q8733.4 -334 8640.9 -217.0Q8548.4 -100 8388.4 -35.5Q8228.4 29 8022.4 29Q7693.4 29 7503.4 -106.5Q7313.4 -242 7287.4 -470L7770.4 -482Q7786.4 -398 7853.4 -354.0Q7920.4 -310 8024.4 -310Q8118.4 -310 8177.4 -345.0Q8236.4 -380 8237.4 -438Q8234.4 -535 8050.4 -571L7782.4 -622Q7323.4 -707 7326.4 -1067Q7325.4 -1298 7509.4 -1427.0Q7693.4 -1556 8005.4 -1556Q8317.4 -1556 8497.4 -1425.5Q8677.4 -1295 8696.4 -1067Z M9714.68 -1536V-1176H9437.68V-483Q9437.68 -415 9470.18 -387.5Q9502.68 -360 9561.68 -360Q9589.68 -360 9621.18 -365.5Q9652.68 -371 9668.68 -375L9742.68 -22Q9707.68 -12 9644.68 2.5Q9581.68 17 9492.68 22Q9233.68 34 9090.18 -81.0Q8946.68 -196 8948.68 -429V-1176H8745.68V-1536H8948.68V-1904H9437.68V-1536Z M10270.960000000001 26Q10050.960000000001 26 9908.460000000001 -86.0Q9765.960000000001 -198 9765.960000000001 -426Q9765.960000000001 -596 9843.960000000001 -696.5Q9921.960000000001 -797 10051.960000000001 -845.5Q10181.960000000001 -894 10336.960000000001 -907Q10533.960000000001 -924 10617.460000000001 -949.0Q10700.960000000001 -974 10700.960000000001 -1044V-1049Q10700.960000000001 -1126 10647.960000000001 -1168.0Q10594.960000000001 -1210 10504.960000000001 -1210Q10407.960000000001 -1210 10348.960000000001 -1168.0Q10289.960000000001 -1126 10273.960000000001 -1052L9822.960000000001 -1068Q9851.960000000001 -1278 10025.460000000001 -1417.0Q10198.960000000001 -1556 10508.960000000001 -1556Q10704.960000000001 -1556 10858.460000000001 -1495.5Q11011.960000000001 -1435 11100.460000000001 -1321.0Q11188.960000000001 -1207 11188.960000000001 -1044V0H10728.960000000001V-214H10716.960000000001Q10588.960000000001 26 10270.960000000001 26ZM10421.960000000001 -294Q10538.960000000001 -294 10621.460000000001 -364.0Q10703.960000000001 -434 10703.960000000001 -546V-692Q10662.960000000001 -670 10588.460000000001 -655.0Q10513.960000000001 -640 10445.960000000001 -630Q10228.960000000001 -597 10228.960000000001 -450Q10228.960000000001 -374 10282.960000000001 -334.0Q10336.960000000001 -294 10421.960000000001 -294Z M12712.520000000002 -1536V-1176H12419.520000000002V0H11931.520000000002V-1176H11724.520000000002V-1536H11931.520000000002V-1614Q11931.520000000002 -1881 12078.020000000002 -2012.5Q12224.520000000002 -2144 12459.520000000002 -2144Q12560.520000000002 -2144 12651.520000000002 -2128.5Q12742.520000000002 -2113 12785.520000000002 -2101L12707.520000000002 -1743Q12680.520000000002 -1751 12642.520000000002 -1757.5Q12604.520000000002 -1764 12569.520000000002 -1764Q12484.520000000002 -1764 12452.020000000002 -1726.0Q12419.520000000002 -1688 12419.520000000002 -1622V-1536Z M13254.800000000003 26Q13034.800000000003 26 12892.300000000003 -86.0Q12749.800000000003 -198 12749.800000000003 -426Q12749.800000000003 -596 12827.800000000003 -696.5Q12905.800000000003 -797 13035.800000000003 -845.5Q13165.800000000003 -894 13320.800000000003 -907Q13517.800000000003 -924 13601.300000000003 -949.0Q13684.800000000003 -974 13684.800000000003 -1044V-1049Q13684.800000000003 -1126 13631.800000000003 -1168.0Q13578.800000000003 -1210 13488.800000000003 -1210Q13391.800000000003 -1210 13332.800000000003 -1168.0Q13273.800000000003 -1126 13257.800000000003 -1052L12806.800000000003 -1068Q12835.800000000003 -1278 13009.300000000003 -1417.0Q13182.800000000003 -1556 13492.800000000003 -1556Q13688.800000000003 -1556 13842.300000000003 -1495.5Q13995.800000000003 -1435 14084.300000000003 -1321.0Q14172.800000000003 -1207 14172.800000000003 -1044V0H13712.800000000003V-214H13700.800000000003Q13572.800000000003 26 13254.800000000003 26ZM13405.800000000003 -294Q13522.800000000003 -294 13605.300000000003 -364.0Q13687.800000000003 -434 13687.800000000003 -546V-692Q13646.800000000003 -670 13572.300000000003 -655.0Q13497.800000000003 -640 13429.800000000003 -630Q13212.800000000003 -597 13212.800000000003 -450Q13212.800000000003 -374 13266.800000000003 -334.0Q13320.800000000003 -294 13405.800000000003 -294Z M15061.080000000004 29Q14818.080000000004 29 14644.580000000004 -71.5Q14471.080000000004 -172 14378.080000000004 -350.5Q14285.080000000004 -529 14285.080000000004 -763Q14285.080000000004 -999 14378.080000000004 -1177.5Q14471.080000000004 -1356 14645.080000000004 -1456.0Q14819.080000000004 -1556 15060.080000000004 -1556Q15274.080000000004 -1556 15432.080000000004 -1479.0Q15590.080000000004 -1402 15679.580000000004 -1261.5Q15769.080000000004 -1121 15774.080000000004 -932H15317.080000000004Q15303.080000000004 -1050 15237.580000000004 -1117.0Q15172.080000000004 -1184 15067.080000000004 -1184Q14939.080000000004 -1184 14861.080000000004 -1077.5Q14783.080000000004 -971 14783.080000000004 -768Q14783.080000000004 -563 14860.580000000004 -456.5Q14938.080000000004 -350 15067.080000000004 -350Q15168.080000000004 -350 15236.080000000004 -415.0Q15304.080000000004 -480 15317.080000000004 -602H15774.080000000004Q15768.080000000004 -412 15680.080000000004 -270.0Q15592.080000000004 -128 15434.580000000004 -49.5Q15277.080000000004 29 15061.080000000004 29Z M17646.640000000003 -2048V0H17157.640000000003V-2048Z M18547.920000000002 29Q18185.920000000002 29 17978.420000000002 -182.0Q17770.920000000002 -393 17770.920000000002 -762Q17770.920000000002 -1000 17864.920000000002 -1178.5Q17958.920000000002 -1357 18129.920000000002 -1456.5Q18300.920000000002 -1556 18532.920000000002 -1556Q18750.920000000002 -1556 18918.920000000002 -1465.5Q19086.920000000002 -1375 19181.920000000002 -1200.0Q19276.920000000002 -1025 19276.920000000002 -772V-650H18252.920000000002V-637Q18252.920000000002 -496 18334.420000000002 -410.0Q18415.920000000002 -324 18556.920000000002 -324Q18652.920000000002 -324 18723.920000000002 -364.5Q18794.920000000002 -405 18822.920000000002 -481L19271.920000000002 -468Q19229.920000000002 -242 19039.920000000002 -106.5Q18849.920000000002 29 18547.920000000002 29ZM18252.920000000002 -934H18821.920000000002Q18820.920000000002 -1052 18742.420000000002 -1127.5Q18663.920000000002 -1203 18542.920000000002 -1203Q18420.920000000002 -1203 18339.420000000002 -1126.0Q18257.920000000002 -1049 18252.920000000002 -934Z" fill="currentColor"/><path d="M5752.12 0H5220.12L5911.12 -2048H6570.12L7261.12 0H6729.12L6594.12 -430H5887.12ZM6005.12 -806H6476.12L6248.12 -1532H6232.12Z M15831.360000000004 -1646V-2048H17041.360000000004V-1646H16683.360000000004V-402H17041.360000000004V0H15831.360000000004V-402H16188.360000000004V-1646Z" fill="var(--brand)"/></svg><small>beta</small></div>
     <nav class="steps" role="tablist" aria-label="Passaggi">
       <button role="tab" data-tab="lega" id="t-lega"><span>1</span><i>Lega</i></button>
       <button role="tab" data-tab="strategia" id="t-strategia"><span>2</span><i>Strategia</i></button>
@@ -428,6 +432,9 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
       <div class="fields">
         <div class="field"><span class="lab">Tipo di gioco</span>
           <div class="seg" data-group="config.modalita"><button type="button" data-val="classic">Classic</button><button type="button" data-val="mantra">Mantra</button></div>
+        </div>
+        <div class="field"><span class="lab">Fase</span>
+          <div class="seg" data-group="config.fase"><button type="button" data-val="iniziale">Asta iniziale</button><button type="button" data-val="riparazione">Asta di riparazione</button></div>
         </div>
         <div class="field"><span class="lab">Tipo d'asta</span>
           <div class="seg" data-group="config.tipoAsta"><button type="button" data-val="chiamata">A chiamata</button><button type="button" data-val="random">Random</button></div>
@@ -456,6 +463,11 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
       <p class="hint" id="rosa-tot"></p>
     </div>
 
+    <div class="panel" id="rip-panel" hidden>
+      <h3>Rose attuali · asta di riparazione</h3>
+      <p class="hint">Per ogni squadra incolla i giocatori che restano in rosa (uno per riga, anche copiati dall'app della lega: numeri e ruoli accanto al nome vengono ignorati) e i crediti che ha a disposizione per la riparazione, già contati gli svincoli.</p>
+      <div class="ripgrid" id="ripgrid"></div>
+    </div>
     <div class="panel" id="rosa-mantra" hidden>
       <h3>Rosa Mantra</h3>
       <p class="hint">Nel Mantra non ci sono quote fisse per difensori, centrocampisti e attaccanti: conta coprire le posizioni dei moduli che usi. L'app ti mostra quali posizioni sono scoperte durante l'asta.</p>
@@ -621,7 +633,7 @@ const DEFAULT={
   tab:'lega',
   config:{modalita:'classic',formato:'calendario',tipoAsta:'chiamata',partecipanti:8,budget:500,data:'',
     nomi:['Tu','Avversario 2','Avversario 3','Avversario 4','Avversario 5','Avversario 6','Avversario 7','Avversario 8'],
-    rosa:{P:3,D:8,C:8,A:6},mantra:{portieri:3,maxRosa:25},modulo:'3-4-3',plan:{P:7,D:16,C:29,A:48}},
+    rosa:{P:3,D:8,C:8,A:6},mantra:{portieri:3,maxRosa:25},fase:'iniziale',rip:{teams:[]},modulo:'3-4-3',plan:{P:7,D:16,C:29,A:48}},
   targets:[{id:'svilar-roma',slot:1},{id:'malen-roma',slot:1}],
   sales:[],custom:[],tags:{},current:'pessina-monza',randRole:'',timer:{acc:0,start:null}
 };
@@ -633,7 +645,7 @@ function load(){
   const d=JSON.parse(JSON.stringify(DEFAULT));
   if(!s||typeof s!=='object')return d;
   const c=s.config||{};
-  const out={...d,...s,timer:{...d.timer,...(s.timer||{})},config:{...d.config,...c,rosa:{...d.config.rosa,...(c.rosa||{})},mantra:{...d.config.mantra,...(c.mantra||{})},plan:{...d.config.plan,...(c.plan||{})}}};
+  const out={...d,...s,timer:{...d.timer,...(s.timer||{})},config:{...d.config,...c,rip:{teams:[],...(c.rip||{})},rosa:{...d.config.rosa,...(c.rosa||{})},mantra:{...d.config.mantra,...(c.mantra||{})},plan:{...d.config.plan,...(c.plan||{})}}};
   out.targets=(out.targets||[]).map(t=>({id:t.id,slot:t.slot||(t.pri==='media'?2:1)}));
   return out;
 }
@@ -647,9 +659,15 @@ let _map=null,_mapN=-1;
 function getP(id){if(!_map||_mapN!==state.custom.length){_map=new Map(all().map(p=>[p.id,p]));_mapN=state.custom.length}return _map.get(id)}
 function n(){return Math.max(2,Math.min(14,Number(state.config.partecipanti)||8))}
 function teams(){const a=state.config.nomi.slice(0,n());while(a.length<n())a.push('Avversario '+(a.length+1));return a}
-function saleOf(id){return state.sales.find(s=>s.pid===id)}
-function roster(i){return state.sales.filter(s=>s.team===i).map(s=>({p:getP(s.pid),price:s.price})).filter(x=>x.p)}
-function credits(i){return state.config.budget-roster(i).reduce((s,x)=>s+x.price,0)}
+const isRip=()=>state.config.fase==='riparazione';
+/* Riparazione: i giocatori già in rosa contano come posseduti (prezzo 0 in questa asta) e i crediti di partenza sono quelli rimasti a ciascuno */
+function ripTeam(i){const t=state.config.rip.teams;return t[i]||{text:'',credits:'',ids:[],miss:[]}}
+let _pre=null,_preKey='';
+function preMap(){const k=isRip()?JSON.stringify(state.config.rip.teams.map(t=>t&&t.ids)):'';if(_pre&&_preKey===k)return _pre;const M=new Map();if(isRip())teams().forEach((nm,i)=>(ripTeam(i).ids||[]).forEach(id=>M.set(id,{pid:id,team:i,price:0,pre:true})));_pre=M;_preKey=k;return M}
+function baseCredits(i){return isRip()?Math.max(0,Math.round(Number(ripTeam(i).credits)||0)):state.config.budget}
+function saleOf(id){return state.sales.find(s=>s.pid===id)||preMap().get(id)}
+function roster(i){const pre=isRip()?(ripTeam(i).ids||[]).map(id=>({p:getP(id),price:0,pre:true})):[];return pre.concat(state.sales.filter(s=>s.team===i).map(s=>({p:getP(s.pid),price:s.price}))).filter(x=>x.p)}
+function credits(i){return baseCredits(i)-roster(i).reduce((s,x)=>s+x.price,0)}
 function count(i,r){return roster(i).filter(x=>x.p.role===r).length}
 function sumRosa(){return ROLES.reduce((s,r)=>s+(Number(state.config.rosa[r])||0),0)}
 function capacity(){if(!isMantra())return sumRosa();const m=Number(state.config.mantra.maxRosa)||25;return m>40?Infinity:m}
@@ -662,7 +680,7 @@ function maxBid(i){if(roster(i).length>=capacity())return 0;return Math.max(0,cr
 function leagueSlots(){return minSlots()*n()}
 function scale(){return state.config.budget/500*Math.pow(n()/8,0.3)}
 function starters(r){if(r==='P')return 1;const parts=state.config.modulo.split('-').map(Number);if(r==='D')return parts[0];if(r==='A')return parts[parts.length-1];return parts.slice(1,-1).reduce((a,b)=>a+b,0)}
-function planCr(r){return Math.round(state.config.budget*(Number(state.config.plan[r])||0)/100)}
+function planCr(r){return Math.round(baseCredits(0)*(Number(state.config.plan[r])||0)/100)}
 function spentRole(i,r){return roster(i).filter(x=>x.p.role===r).reduce((s,x)=>s+x.price,0)}
 /* Piano adattivo: i crediti rimasti si ridistribuiscono sui reparti ancora da completare, in proporzione al piano e ai posti mancanti */
 function adaptiveBudget(r){
@@ -862,7 +880,7 @@ function slotMap(){const k=_modelKey+'|'+n();if(_ssMap&&_ssKey===k)return _ssMap
 function planPrice(p){
   const r=p.role,c=state.config,W=slotWeights(r),have=count(0,r);
   if(!canBuy(0,r))return 0;
-  const B=Math.max(0,c.budget*(Number(c.plan[r])||0)/100-spentRole(0,r));
+  const B=Math.max(0,baseCredits(0)*(Number(c.plan[r])||0)/100-spentRole(0,r));
   const tg=state.targets.find(t=>t.id===p.id),SM=slotMap(),slot=tg?tg.slot:(SM[p.id]||4);
   const h=Math.min(have,W.length-1),k=Math.min(W.length-1,Math.max(h,slot-1)),rest=W.slice(h).reduce((a,b)=>a+b,0)||1;
   let price=B*W[k]/rest;
@@ -898,7 +916,7 @@ function pairings(p){
 function coach(){
   const L=[],me=roster(0),cr=credits(0),left=slotsLeft(0),c=state.config,tm=teams();
   if(!state.sales.length){
-    L.push(`Hai <b>${c.budget} cr</b> per ${isMantra()?'almeno ':''}${minSlots()} giocatori. Piano: ${ROLES.map(r=>`${REPARTO[r]} ${planCr(r)} cr`).join(', ')}.`);
+    L.push(`Hai <b>${credits(0)} cr</b> per ${isMantra()?'almeno ':''}${minSlots()} giocatori. Piano: ${ROLES.map(r=>`${REPARTO[r]} ${planCr(r)} cr`).join(', ')}.`);
     const tg=state.targets.map(t=>({t,p:getP(t.id)})).filter(x=>x.p);
     if(tg.length)L.push(`Obiettivi: ${tg.map(x=>`${esc(x.p.name)} (${slotLabel(x.t.slot)}, ~${fairOf(x.p)} cr)`).join(', ')}.`);
     L.push('Registra ogni acquisto, tuo e degli avversari: piano, prezzi e consigli si ricalcolano a ogni chiamata.');
@@ -1241,7 +1259,7 @@ function buildDataset(text,fileName){
   const withAdv=players.filter(p=>Object.keys(p.hist[p.hist.length-1].adv).length).length;
   return{name:fileName||'file',players,seasons,errs,ignored,withAdv,hasQuot:players.some(p=>p.v>1)};
 }
-function resetCaches(){_roleMean=null;_adv=null;_model=null;_modelKey='';_map=null;_mapN=-1;_infl=null;_inflKey='';_pt=null;_ptKey='';_win.clear()}
+function resetCaches(){if(typeof _lim!=='undefined')_lim.clear();_ssMap=null;_pre=null;_roleMean=null;_adv=null;_model=null;_modelKey='';_map=null;_mapN=-1;_infl=null;_inflKey='';_pt=null;_ptKey='';_win.clear()}
 function useDataset(ds){DATASET=ds;PLAYERS=ds?ds.players:SAMPLE;resetCaches()}
 function loadDataset(){try{const t=localStorage.getItem(DKEY);if(t){const o=JSON.parse(t);useDataset(buildDataset(o.text,o.name))}}catch(e){}}
 function saveDataset(text,name){try{if(text)localStorage.setItem(DKEY,JSON.stringify({text,name}));else localStorage.removeItem(DKEY)}catch(e){}}
@@ -1359,9 +1377,27 @@ function renderLega(){
   document.getElementById('f-mmax-v').textContent=m>40?'Nessun limite':m+' giocatori';
   document.getElementById('mantra-legend').innerHTML=MROLES.map(r=>`<span class="mrole"><span class="chip ${MROLE_MACRO[r]}">${r}</span>${MROLE_NAME[r]}</span>`).join('');
   renderDataPanel();
+  document.getElementById('rip-panel').hidden=!isRip();
+  if(isRip()){const g=document.getElementById('ripgrid');
+    if(document.activeElement&&g.contains(document.activeElement)){/* non ridisegnare mentre si scrive */}
+    else g.innerHTML=teams().map((nm,i)=>{const t=ripTeam(i);return `<div class="ripcard"><div class="callhead"><b>${esc(nm)}</b><span class="small muted" id="ripst-${i}">${ripStatus(i)}</span></div>
+      <textarea id="ript-${i}" data-rip="${i}" rows="5" placeholder="Svilar&#10;Dimarco&#10;Barella&#10;…">${esc(t.text||'')}</textarea>
+      <div class="field" style="flex-direction:row;align-items:center;gap:8px"><label for="ripc-${i}">Crediti disponibili</label><input id="ripc-${i}" data-ripc="${i}" type="number" min="0" value="${esc(t.credits??'')}" style="width:100px"></div></div>`}).join('')}
   const tm=teams();
   document.getElementById('names').innerHTML=tm.map((nm,i)=>`<div class="field"><label for="nm-${i}">${i===0?'Tu':'Fantallenatore '+(i+1)}</label><input id="nm-${i}" data-name="${i}" value="${esc(nm)}"></div>`).join('');
 }
+function ripStatus(i){const t=ripTeam(i),ok=(t.ids||[]).length,miss=t.miss||[];return `${ok} riconosciuti${miss.length?` · non trovati: ${miss.slice(0,4).map(esc).join(', ')}${miss.length>4?'…':''}`:''}`}
+/* Riconosce i nomi incollati: toglie numeri, ruoli e simboli, prende il primo risultato della ricerca */
+function parseRoster(text){const ids=[],miss=[];String(text).split(/[\n;,]+/).map(l=>l.replace(/\b(P|D|C|A|Por|Dc|Dd|Ds|E|M|T|W|Pc)\b/g,' ').replace(/[0-9€()\[\]\-–•*.:|\/]+/g,' ').replace(/\s+/g,' ').trim()).filter(l=>l.length>=2).forEach(l=>{const r=matchName(l);if(r&&!ids.includes(r.id))ids.push(r.id);else if(!r)miss.push(l)});return{ids,miss}}
+function squash(t){return norm(t).replace(/[^a-z]+/g,' ').trim()}
+function matchName(l){const q=squash(l);if(!q)return null;const L=all();
+  let r=L.find(p=>squash(p.name)===q);if(r)return r;
+  const qw=q.split(' ').filter(w=>w.length>=3);
+  const cand=L.filter(p=>{const w=squash(p.name).split(' ');return qw.some(x=>w.includes(x))});
+  if(cand.length===1)return cand[0];
+  if(cand.length>1){const team=cand.filter(p=>q.includes(squash(p.team)));if(team.length===1)return team[0];const ini=cand.filter(p=>squash(p.name).split(' ').some(w=>w.length<=2&&q.split(' ').includes(w)));if(ini.length===1)return ini[0];return cand.sort((a,b)=>val(b)-val(a))[0]}
+  return search(l)[0]||null}
+function setRip(i,patch){const T=state.config.rip.teams;while(T.length<=i)T.push({text:'',credits:'',ids:[],miss:[]});Object.assign(T[i],patch);save();resetCaches()}
 const lega=document.getElementById('tab-lega');
 lega.addEventListener('change',e=>{
   const el=e.target;if(!el.dataset.bind)return;
@@ -1369,6 +1405,8 @@ lega.addEventListener('change',e=>{
   setPath(el.dataset.bind,v);save();renderLega();
 });
 lega.addEventListener('input',e=>{
+  if(e.target.dataset.rip!==undefined){const i=+e.target.dataset.rip,r=parseRoster(e.target.value);setRip(i,{text:e.target.value,ids:r.ids,miss:r.miss});const st=document.getElementById('ripst-'+i);if(st)st.innerHTML=ripStatus(i);return}
+  if(e.target.dataset.ripc!==undefined){setRip(+e.target.dataset.ripc,{credits:e.target.value});return}
   if(e.target.id==='f-mmax'){state.config.mantra.maxRosa=Number(e.target.value);save();renderLega();return}
   const i=e.target.dataset.name;if(i===undefined)return;
   const tm=teams();tm[+i]=e.target.value||('Avversario '+(+i+1));state.config.nomi=tm;save();
@@ -1382,7 +1420,7 @@ lega.addEventListener('change',e=>{
 lega.addEventListener('click',e=>{
   if(e.target.closest('#datasample')){useDataset(null);saveDataset(null);renderLega();return}
   const b=e.target.closest('[data-group] button');if(!b)return;
-  const path=b.parentElement.dataset.group;setPath(path,b.dataset.val);
+  const path=b.parentElement.dataset.group;setPath(path,b.dataset.val);resetCaches();
   if(path==='config.modalita'&&!MODULI[b.dataset.val].includes(state.config.modulo))state.config.modulo=MODULI[b.dataset.val][0];
   save();renderLega();
 });
@@ -1543,7 +1581,7 @@ function renderCard(){
       <div class="who"><h2><span class="chip ${p.role}">${p.role}</span><span class="nm">${esc(p.name)}</span></h2>
         <span class="muted small">${esc(p.team)} · ${slotLabel(ss)}${p.custom?' · aggiunto da te':''}${label?` · <b class="lbl">${esc(label)}</b>`:''}</span></div>
       ${s?'':`<span class="verdict v-${ev.verdict}">${vl}</span>`}
-      ${s?`<div class="sold-banner"><span>Venduto a <b>${esc(tm[s.team]||'?')}</b> per <b>${s.price} cr</b></span><button type="button" class="linkbtn" data-undo="${s.t}">Annulla vendita</button></div>`:`
+      ${s?(s.pre?`<div class="sold-banner"><span>Già nella rosa di <b>${esc(tm[s.team]||'?')}</b></span></div>`:`<div class="sold-banner"><span>Venduto a <b>${esc(tm[s.team]||'?')}</b> per <b>${s.price} cr</b></span><button type="button" class="linkbtn" data-undo="${s.t}">Annulla vendita</button></div>`):`
       <div class="nums3">
         <div class="num main"><span class="k">Offri fino a</span><span class="val">${ev.verdict==='pieno'?'—':ev.max}<small>${ev.verdict==='pieno'?'':'cr'}</small></span>${src?`<span class="orig" title="Prezzo dal tuo piano e dalla forza della tua squadra; il peso della squadra cresce man mano che la rosa si riempie">${src}</span>`:''}</div>
         <div class="num"><span class="k">Affare sotto</span><span class="val">${ev.deal}<small>cr</small></span></div>
@@ -1612,7 +1650,7 @@ function renderSide(){
   if(ui.sideTab==='xi'){document.getElementById('mine').innerHTML=tabs+`<div class="credits"><span class="big">${credits(0)}</span><span class="muted">cr · puntata max ${maxBid(0)} cr</span></div><div id="xi"></div>`;renderXI()}
   else document.getElementById('mine').innerHTML=`
     ${tabs}
-    <div class="credits"><span class="big">${credits(0)}</span><span class="muted">cr su ${c.budget} · ${my.length}${cap===Infinity?'':'/'+cap} giocatori · puntata max ${maxBid(0)} cr</span></div>
+    <div class="credits"><span class="big">${credits(0)}</span><span class="muted">cr su ${baseCredits(0)} · ${my.length}${cap===Infinity?'':'/'+cap} giocatori · puntata max ${maxBid(0)} cr</span></div>
     ${cover}
     ${ROLES.map(r=>{const lst=my.filter(x=>x.p.role===r),need=macroNeed(r),lim=roleLimit(r);
       const filled=lst.map(x=>`<div class="slot"><span>${esc(x.p.name)} <span class="muted">${esc(x.p.team)}${isMantra()?' · '+mroles(x.p).join('/'):''}</span></span><span>${x.price}</span></div>`).join('');

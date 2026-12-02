@@ -1,4 +1,4 @@
-# FantaAsta AI
+# fantAsta facIle (ex FantaAsta)
 
 Web app che assiste il fantallenatore prima e durante l'asta del fantacalcio (Classic e Mantra).
 Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
@@ -62,6 +62,13 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - SQUADRA (`priceLimit`): come v0.9. Le slot suggerite ora sono in cache (`slotMap`).
 - Elemento di marketing deciso con Iacopo: "non il prezzo del giocatore, il prezzo per la TUA squadra" (rosa, obiettivi, andamento dell'asta).
 - Layout: "Chi l'ha preso?" è un riquadro separato sotto la scheda (`renderBuy`); niente "Come l'ho calcolato"; sotto la schermata d'asta, scorrendo la pagina, riquadro "Profilo di …" (`renderDetail`) con tutti i motivi, alternative, sensazioni, giudizi e profilo tecnico. Barre di scorrimento sempre visibili + ombra in fondo ai riquadri con altro contenuto (`markScroll`). Intestazione scheda: nome e verdetto su una riga, i tre prezzi sotto (niente sovrapposizioni con nomi lunghi).
+
+## v1.1 (2/12) – nome, logo, riparazione
+- Nome: **fantAsta facIle** (A e I in risalto = AI). Logotipo in Inter ExtraBold con la I maiuscola con grazie (variante cv08, altrimenti si legge "faclle"), A e I in rosso mattone. In `brand/`: proposte (PNG) e `wordmark.svg` (tracciati, colore via currentColor e --brand). Icona consigliata: "AI" su quadrato nero.
+- Claim: "non il prezzo del giocatore, il prezzo per la tua squadra".
+- Mail ai fornitori di dati INVIATE il 2/12 (Sportmonks, Goalserve, TheStatsAPI; API-Football via dashboard).
+- Asta di riparazione (`config.fase`): in Lega per ogni squadra si incollano i giocatori rimasti (riconoscimento nomi con `parseRoster`/`matchName`, ignora numeri e ruoli) e i crediti disponibili. I giocatori già in rosa contano come posseduti a prezzo 0 (`preMap`, `roster`, `saleOf`), i crediti di partenza sono quelli inseriti (`baseCredits`); piano e prezzi si calcolano su quei crediti.
+- Obiettivo: MVP gratuito per le aste di riparazione di gennaio 2027; a pagamento dalla stagione 2027/28.
 
 ## Decisioni UI (30/11)
 - Non sommergere l'utente di statistiche: nella scheda in primo piano solo stile di gioco + indice qualità; il profilo tecnico completo sta in "Statistiche avanzate", chiuso, in fondo alla scheda.
