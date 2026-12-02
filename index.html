@@ -792,7 +792,11 @@ const MARKET_SHARE={P:.08,D:.15,C:.27,A:.50};
 const WEIGHT_NUM=.6;
 const REP_PER_TEAM={P:2,D:6,C:6,A:4.5};
 /* Quanto tirare verso la media del ruolo (presenze "fittizie" alla media): la fantamedia degli attaccanti dipende dai gol ed è più rumorosa */
-const REGR_K={P:10,D:12,C:12,A:15};
+const REGR_K={P:40,D:18,C:20,A:25};/* stimati sui dati veri: correlazione della fantamedia tra 2024/25 e 2025/26 per ruolo */
+/* Prezzi di riferimento dei primi 3 per ruolo in una lega da 8 con 500 crediti (media dei tre): servono a dare alla curva
+   dei prezzi la forma di un'asta vera. Valgono come quota del monte crediti del ruolo, quindi si adattano a leghe e budget diversi. */
+const REF_TOP3={P:32.7,D:37,C:63,A:138};
+function refShare(r){return REF_TOP3[r]/(8*475*MARKET_SHARE[r])}
 const TAGS={convince:{l:'Mi convince',fm:.12,pres:0},crescita:{l:'In crescita',fm:.2,pres:.05},rigori:{l:'Nuovo rigorista',fm:.2,pres:0},ballottaggio:{l:'Ballottaggio',fm:0,pres:-.2},infortunio:{l:'Infortunato',fm:0,pres:-.35},dubbio:{l:'Non mi convince',fm:-.15,pres:-.05}};
 function history(p){
   if(p.hist){const h=p.hist.slice(-2).map(x=>({stag:x.stag,pres:x.pres,fm:x.fm,gp:x.gp||38,p38:x.pres*38/(x.gp||38)}));return h.length>1?h:[{stag:'',pres:0,fm:h[0].fm,gp:38,p38:0},h[0]]}
@@ -833,10 +837,14 @@ function model(){
     ps.forEach(q=>{M.proj[q.id]=projRaw(q)});
     const ranked=ps.filter(q=>!q.custom).map(q=>M.proj[q.id].fm).sort((x,y)=>y-x);
     const rep=Math.max(ranked[Math.min(ranked.length-1,Math.round(n()*REP_PER_TEAM[r]))]??ranked[ranked.length-1],roleMean(r)-.22);/* con la lista di esempio ridotta il rimpiazzo non scende sotto la media del ruolo */
-    M.rep[r]=rep;let W=0;
-    ps.forEach(q=>{const pr=M.proj[q.id],vo=q.custom?0:Math.max(0,pr.fm-rep)*pr.pres;M.vorp[q.id]=vo;W+=Math.pow(vo,.9)});
+    M.rep[r]=rep;
+    ps.forEach(q=>{const pr=M.proj[q.id];M.vorp[q.id]=q.custom?0:Math.max(0,pr.fm-rep)*pr.pres});
+    /* Esponente della curva: si sceglie in modo che i primi 3 del ruolo prendano la stessa quota di crediti che prendono in un'asta vera */
+    const vs=ps.map(q=>M.vorp[q.id]).filter(x=>x>0).sort((x,y)=>y-x),top3=g=>{const t=vs.reduce((a,x)=>a+Math.pow(x,g),0);return t?vs.slice(0,3).reduce((a,x)=>a+Math.pow(x,g),0)/3/t:0};
+    let lo=.2,hi=2;if(vs.length>6){for(let k=0;k<30;k++){const mid=(lo+hi)/2;if(top3(mid)<refShare(r))lo=mid;else hi=mid}}else lo=hi=.9;
+    const gam=(lo+hi)/2;M.gamma=M.gamma||{};M.gamma[r]=gam;let W=0;ps.forEach(q=>{W+=Math.pow(M.vorp[q.id],gam)});
     const pool=free*MARKET_SHARE[r],Q=ps.reduce((t,q)=>t+(q.custom?0:Math.max(0,q.v-1)),0),wn=Q>0?WEIGHT_NUM:1;
-    ps.forEach(q=>{const sv=W>0?Math.pow(M.vorp[q.id],.9)/W:0,sm=Q>0&&!q.custom?Math.max(0,q.v-1)/Q:0;
+    ps.forEach(q=>{const sv=W>0?Math.pow(M.vorp[q.id],gam)/W:0,sm=Q>0&&!q.custom?Math.max(0,q.v-1)/Q:0;
       M.share[q.id]={num:sv,mkt:sm};M.v[q.id]=1+pool*(wn*sv+(1-wn)*sm)});
   });
   _model=M;_modelKey=key;return M;
@@ -1100,8 +1108,14 @@ function lineup(units,modulo){
   }
   return{slots,bench:sorted.filter(u=>!used.has(u.id)),modulo};
 }
+/* Valore atteso della formazione, come nella simulazione: ogni titolare gioca con la sua probabilità; se manca entra
+   la prima riserva del ruolo che gioca quel giorno, scorrendo la panchina in ordine. Ogni riserva ha una "disponibilità"
+   che si consuma quando copre un titolare, così la stessa riserva non conta due volte. */
 function lineupValue(L){const mantra=isMantra(),elig=(b,s)=>s.r==='P'?b.role==='P':(mantra?b.mr.some(x=>s.pos.includes(x)):b.role===s.r);
-  return L.slots.reduce((t,s)=>{if(!s.u)return t;const sub=L.bench.filter(b=>elig(b,s)).reduce((m,b)=>Math.max(m,b.pp*b.fm),0);return t+s.u.pp*s.u.fm+(1-s.u.pp)*sub},0)}
+  const av=L.bench.map(()=>1);let t=0;
+  L.slots.forEach(s=>{const q=s.u?1-s.u.pp:1;if(s.u)t+=s.u.pp*s.u.fm;if(q<=0)return;let none=1;
+    L.bench.forEach((b,j)=>{if(!elig(b,s)||av[j]<=0)return;const pj=av[j]*b.pp,use=q*none*pj;t+=use*b.fm;av[j]=Math.max(0,av[j]-use/Math.max(1e-9,b.pp));none*=1-pj})});
+  return t}
 function bestLineup(units,isMe){
   if(isMe)return lineup(units,state.config.modulo);
   let best=null;MODULI[state.config.modalita].forEach(m=>{const L=lineup(units,m);if(!best||lineupValue(L)>lineupValue(best))best=L});return best;

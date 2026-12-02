@@ -110,3 +110,11 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Tab "4 Stagione": giornate giocate/totali + classifica (punti e fantapunti; per formato punti solo fantapunti). "Aggiorna probabilità" simula le giornate restanti (simulate(...,init) parte da punti e fantapunti attuali) con le rose di roster(i). Storico in state.season.hist (una istantanea per giornata), linea tu vs rivale. Calendario reale non noto: girone all'italiana ripetuto.
 - Formazione consigliata nel tab Stagione (xiHTML riusato); diventerà per giornata con formazioni probabili (Sportmonks Expected Lineups è add-on da 159–199 €/mese solo su Growth/Pro: per ora modello nostro).
 - Il sito carica da solo giocatori.csv (o dati/giocatori.csv) accanto alla pagina, salvo #admin. Per il sito di prova: cartella con index.html + giocatori.csv su Cloudflare Pages (caricamento diretto), mai nel repo pubblico.
+
+## v1.4 — Taratura sui dati veri Sportmonks (2/12 sera)
+- Stagione in corso: giornate giocate = max presenze della stagione; presenze riportate a 38; commento relativo alle giornate.
+- Regressione verso la media del ruolo stimata sui dati (correlazione FM 2024/25→2025/26): REGR_K P40 D18 C20 A25.
+- Curva prezzi: esponente per ruolo scelto perché i primi 3 prendano la quota di crediti di un'asta vera (REF_TOP3, lega da 8 a 500: P 32,7 · D 37 · C 63 · A 138 = media dei primi 3). Da confermare con Iacopo.
+- lineupValue riscritto come la simulazione (riserve a cascata con disponibilità che si consuma): prima favoriva la panchina profonda, gli avversari sceglievano il 3-5-2 e "Tu" partiva al 20% invece del 12,5%.
+- Fix: crash con dati senza statistiche avanzate complete; profili REAL disattivati con dataset caricato.
+- Aperto: prezzo squadra dei portieri a inizio asta altissimo (Svilar 123): pesa poco (10%) all'inizio ma va rivisto.
