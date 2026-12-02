@@ -130,3 +130,9 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Campetto e mini-stagione tolti dalla card; la proiezione è nel profilo sotto.
 - Barra probabilità: a inizio asta (nessuna vendita) tutti alla pari invece del rumore della simulazione.
 - Bozza grafica: https://claude.ai/artifact/Scix6gvknjzH6R512bfmZi
+
+## Da riprendere il 3/12 (chiesto da Iacopo)
+1. Grafica definitiva: risolvere, sintetizzare e snellire la pagina; valutare modalità "base" e "pro" (pro = più dati).
+2. Usare il cervellone (proiezioni, simulazione, probabilità) per il tool "schiera formazione".
+3. Visione prodotto: landing page accattivante + tool schiera formazione + tool aste (forse una quarta parte).
+- Sito di prova: cartella sito/ (index.html + giocatori.csv) su Cloudflare Pages, mai nel repo pubblico. Aste di prova con un amico sabato 5 e domenica 6/12.
