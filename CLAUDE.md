@@ -114,7 +114,7 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 ## v1.4 — Taratura sui dati veri Sportmonks (2/12 sera)
 - Stagione in corso: giornate giocate = max presenze della stagione; presenze riportate a 38; commento relativo alle giornate.
 - Regressione verso la media del ruolo stimata sui dati (correlazione FM 2024/25→2025/26): REGR_K P40 D18 C20 A25.
-- Curva prezzi: esponente per ruolo scelto perché i primi 3 prendano la quota di crediti di un'asta vera (REF_TOP3, lega da 8 a 500: P 32,7 · D 37 · C 63 · A 138 = media dei primi 3). Da confermare con Iacopo.
+- Curva prezzi: esponente per ruolo scelto perché i primi 3 prendano la quota di crediti di un'asta vera (REF_TOP3, lega da 8 a 500, media dei primi 3). Rivisti con Iacopo: P 40·28·18, D 45·36·30, C 75·55·45, A 175·135·110.
 - lineupValue riscritto come la simulazione (riserve a cascata con disponibilità che si consuma): prima favoriva la panchina profonda, gli avversari sceglievano il 3-5-2 e "Tu" partiva al 20% invece del 12,5%.
 - Fix: crash con dati senza statistiche avanzate complete; profili REAL disattivati con dataset caricato.
 - Aperto: prezzo squadra dei portieri a inizio asta altissimo (Svilar 123): pesa poco (10%) all'inizio ma va rivisto.

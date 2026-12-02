@@ -795,7 +795,7 @@ const REP_PER_TEAM={P:2,D:6,C:6,A:4.5};
 const REGR_K={P:40,D:18,C:20,A:25};/* stimati sui dati veri: correlazione della fantamedia tra 2024/25 e 2025/26 per ruolo */
 /* Prezzi di riferimento dei primi 3 per ruolo in una lega da 8 con 500 crediti (media dei tre): servono a dare alla curva
    dei prezzi la forma di un'asta vera. Valgono come quota del monte crediti del ruolo, quindi si adattano a leghe e budget diversi. */
-const REF_TOP3={P:32.7,D:37,C:63,A:138};
+const REF_TOP3={P:28.7,D:37,C:58.3,A:140};/* P 40·28·18, D 45·36·30, C 75·55·45, A 175·135·110: confermati da Iacopo il 2/12 */
 function refShare(r){return REF_TOP3[r]/(8*475*MARKET_SHARE[r])}
 const TAGS={convince:{l:'Mi convince',fm:.12,pres:0},crescita:{l:'In crescita',fm:.2,pres:.05},rigori:{l:'Nuovo rigorista',fm:.2,pres:0},ballottaggio:{l:'Ballottaggio',fm:0,pres:-.2},infortunio:{l:'Infortunato',fm:0,pres:-.35},dubbio:{l:'Non mi convince',fm:-.15,pres:-.05}};
 function history(p){
