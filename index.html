@@ -791,9 +791,11 @@ const MARKET_SHARE={P:.08,D:.15,C:.27,A:.50};
 /* Peso dei numeri (proiezione) rispetto al mercato (quotazione / prezzi pagati nelle aste reali) */
 const WEIGHT_NUM=.6;
 const REP_PER_TEAM={P:2,D:6,C:6,A:4.5};
+/* Quanto tirare verso la media del ruolo (presenze "fittizie" alla media): la fantamedia degli attaccanti dipende dai gol ed è più rumorosa */
+const REGR_K={P:10,D:12,C:12,A:15};
 const TAGS={convince:{l:'Mi convince',fm:.12,pres:0},crescita:{l:'In crescita',fm:.2,pres:.05},rigori:{l:'Nuovo rigorista',fm:.2,pres:0},ballottaggio:{l:'Ballottaggio',fm:0,pres:-.2},infortunio:{l:'Infortunato',fm:0,pres:-.35},dubbio:{l:'Non mi convince',fm:-.15,pres:-.05}};
 function history(p){
-  if(p.hist){const h=p.hist.slice(-2).map(x=>({stag:x.stag,pres:x.pres,fm:x.fm}));return h.length>1?h:[{stag:'',pres:0,fm:h[0].fm},h[0]]}
+  if(p.hist){const h=p.hist.slice(-2).map(x=>({stag:x.stag,pres:x.pres,fm:x.fm,gp:x.gp||38,p38:x.pres*38/(x.gp||38)}));return h.length>1?h:[{stag:'',pres:0,fm:h[0].fm,gp:38,p38:0},h[0]]}
   const s2=season(p);if(!s2)return[];
   const j=h01(p.id+'#24')-.5,pres1=Math.max(0,Math.min(38,Math.round(s2.pres+j*9))),fm1=Math.round((p.fm+j*.5)*100)/100;
   return[{stag:'2024/25',pres:pres1,fm:fm1},{stag:'2025/26',pres:s2.pres,fm:p.fm}];
@@ -804,8 +806,10 @@ function projRaw(p){
   const tags=(state.tags&&state.tags[p.id])||[],adj=[];
   if(p.custom){return{fm:p.role==='P'?4.8:5.9,pres:15,adj:[{l:'Giocatore aggiunto a mano: proiezione prudente',v:''}],h:[]}}
   const h=history(p),[a,b]=h,W=.35*a.pres+.65*b.pres,m=roleMean(p.role);
-  const wfm=W?(.35*a.pres*a.fm+.65*b.pres*b.fm)/W:m,K=8;
-  let fm=(W*wfm+K*m)/(W+K),pres=.25*a.pres+.55*b.pres+.2*38*p.tit/100;
+  const wfm=W?(.35*a.pres*a.fm+.65*b.pres*b.fm)/W:m,K=REGR_K[p.role];
+  /* presenze attese su 38: se la stagione è in corso le presenze si riportano a 38; se l'anno prima non c'era, pesa solo quest'anno */
+  const pa=a.p38??a.pres,pb=b.p38??b.pres,wa=a.pres?.25:0;
+  let fm=(W*wfm+K*m)/(W+K),pres=wa*pa+(.8-wa)*pb+.2*38*p.tit/100;
   adj.push({l:a.pres?`Media pesata ${a.stag} (${a.fm.toFixed(2)}) e ${b.stag} (${b.fm.toFixed(2)})`:`Fantamedia ${b.stag}`,v:wfm.toFixed(2)});
   if(Math.abs(fm-wfm)>=.02)adj.push({l:`Correzione verso la media del ruolo (${m.toFixed(2)}), più forte se le presenze sono poche`,v:(fm-wfm>0?'+':'')+(fm-wfm).toFixed(2)});
   if(p.rig&&!tags.includes('rigori')){fm+=.08;adj.push({l:'Rigorista',v:'+0.08'})}
@@ -1210,7 +1214,7 @@ function cap(t){return t[0].toUpperCase()+t.slice(1)}
 function season(p){
   if(p.custom)return null;
   if(p.hist){const h=p.hist[p.hist.length-1],mv=h.mv??(p.role==='P'?6+(p.fm-5)*.5:6+(p.fm-6.1)*.3);
-    return p.role==='P'?{pres:h.pres,gs:h.gs??0,cs:h.cs??0,mv,real:true}:{pres:h.pres,g:h.g??0,a:h.a??0,mv,real:true}}
+    return p.role==='P'?{pres:h.pres,gp:h.gp||38,gs:h.gs??0,cs:h.cs??0,mv,real:true}:{pres:h.pres,gp:h.gp||38,g:h.g??0,a:h.a??0,mv,real:true}}
   const j=h01(p.id)-.5,pres=Math.max(0,Math.min(38,Math.round(38*p.tit/100*.92+j*5)));
   if(p.role==='P'){return{pres,gs:Math.max(0,Math.round(pres*(1.55-(p.fm-4.6)*.75)+j*3)),cs:Math.max(0,Math.round(pres*(.18+(p.fm-4.6)*.22)+j*2)),mv:6+(p.fm-5)*.5}}
   const k={A:[.33,.1,5.9],C:[.18,.22,5.8],D:[.08,.18,5.8]}[p.role],ex=Math.max(0,p.fm-k[2]);
@@ -1221,7 +1225,8 @@ function commento(p){
   const st=season(p);if(!st)return'Giocatore aggiunto a mano: nessuna statistica disponibile.';
   const rf=roleFm(p.role),rank=rf.arr.filter(x=>x>p.fm).length,top=rank/rf.arr.length,out=[];
   const lvl=top<.1?'fantamedia tra le migliori del ruolo':top<.3?'fantamedia da fascia alta del ruolo':p.fm>=rf.avg?`fantamedia sopra la media del ruolo (${rf.avg.toFixed(2)})`:`fantamedia sotto la media del ruolo (${rf.avg.toFixed(2)})`;
-  const imp=st.pres>=32?`titolare fisso con ${st.pres} presenze`:st.pres>=24?`${st.pres} presenze, quasi sempre in campo`:st.pres>=14?`solo ${st.pres} presenze, spesso in rotazione`:`appena ${st.pres} presenze, poco impiegato`;
+  const gp=st.gp||38,r=st.pres/gp,su=gp<38?` su ${gp} giornate`:'';
+  const imp=r>=.84?`titolare fisso con ${st.pres} presenze${su}`:r>=.63?`${st.pres} presenze${su}, quasi sempre in campo`:r>=.37?`solo ${st.pres} presenze${su}, spesso in rotazione`:`appena ${st.pres} presenze${su}, poco impiegato`;
   out.push(cap(imp)+', '+lvl+'.');
   if(p.role==='P')out.push(`${st.cs} porte inviolate e ${st.gs} gol subiti (${(st.gs/Math.max(1,st.pres)).toFixed(2).replace('.',',')} a partita).`);
   else if(p.role==='A')out.push(st.g?`${st.g} gol e ${st.a} assist: un gol ogni ${(st.pres/st.g).toFixed(1).replace('.',',')} partite.`:'Nessun gol: pochi bonus garantiti.');
@@ -1340,8 +1345,12 @@ function buildDataset(text,fileName){
   const players=[...by.values()].map(P=>{P.rows.sort((a,b)=>String(a.stag).localeCompare(String(b.stag)));const last=P.rows[P.rows.length-1];
     const mr=P.mantra?P.mantra.split(/[;\/\s,]+/).map(x=>x.trim()).filter(x=>MROLES.includes(x)):[];
     return{id:slug(P.name+'-'+last.team),name:P.name,team:last.team,role:P.role,mantra:mr.length?mr:[''],v:P.v??1,fm:last.fm,
-      tit:P.tit??Math.round(Math.min(100,last.pres/38*100)),rig:P.rig??(((last.rs||0)+(last.rsb||0))>=2),hist:P.rows,giud:P.giud}});
+      tit:P.tit,rig:P.rig??(((last.rs||0)+(last.rsb||0))>=2),hist:P.rows,giud:P.giud}});
   const seasons=[...new Set(players.flatMap(p=>p.hist.map(h=>h.stag)))].sort();
+  /* Stagione in corso: le giornate giocate sono il massimo delle presenze in quella stagione. Le presenze si riportano a 38. */
+  const GP={};players.forEach(p=>p.hist.forEach(h=>{GP[h.stag]=Math.max(GP[h.stag]||0,h.pres)}));
+  players.forEach(p=>{p.hist.forEach(h=>{h.gp=GP[h.stag]>=34?38:Math.max(1,GP[h.stag])});const l=p.hist[p.hist.length-1];
+    if(p.tit===undefined||p.tit===null||isNaN(p.tit))p.tit=Math.round(Math.min(100,l.pres/l.gp*100))});
   const withAdv=players.filter(p=>Object.keys(p.hist[p.hist.length-1].adv).length).length;
   return{name:fileName||'file',players,seasons,errs,ignored,withAdv,hasQuot:players.some(p=>p.v>1)};
 }
