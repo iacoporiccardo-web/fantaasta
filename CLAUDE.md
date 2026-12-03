@@ -141,3 +141,21 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
   - scheda giocatore "piena di slider" (barre di scorrimento dentro la card su schermi bassi): deve stare tutta senza scorrere;
   - con la rosa vuota ogni giocatore risulta "Titolare in attacco nel tuo 3-4-3": la frase va resa significativa (es. dire quale posto occuperebbe tra gli obiettivi o tacerla a inizio asta);
   - aggiungere la modalità pro (base = essenziale).
+
+## Decisioni grafica 3/12 (bozza Base/Pro approvata, da portare nell'app)
+- Tutto in una pagina 1440×900: niente scorrimento verticale/orizzontale, niente barre dentro i riquadri ("no slider"). Se un contenuto cresce si adatta il riquadro, non compare la barra.
+- Rosa (Elenco): una colonna finché ci sta; quando sforerebbe passa da sola a due colonne (misurare scrollHeight > clientHeight → classe due-colonne, column-fill:auto, reparti mai spezzati). Barra solo come ultima risorsa.
+- Crediti dei rivali e Ultimi acquisti: righe distribuite su tutta l'altezza; carattere in base al numero di squadre (Base 18/15/13,5 px per 6/8/10; Pro 16/15/13,5), colonne in em. Ultimi acquisti mostra tanti acquisti quanti gli avversari; lo storico completo va in "La mia lega".
+- In Pro anche la barra "Probabilità di vincere" ha tante caselle quante le squadre.
+- Header: Crediti e Rosa grandi (Base 32 px, Pro 28 px); Vittoria/Tempo più piccoli.
+- Nav: Home · La mia lega · Asta (Strategia → Asta live) · Stagione. Toggle Base/Pro.
+
+## Idee dal brainstorming del 3/12 (Iacopo: "se te l'ho dette le voglio") — da integrare
+- Formazione = la parte più usata nell'anno: deve essere ben visibile da subito (iscrizione, landing, nav), non una sezione secondaria; l'interfaccia attuale va rifatta con la stessa cura dell'asta.
+- Motore formazione: base = massimizzare i punti attesi propri (vince chi fa più punti); avversario solo come rifinitura nei ballottaggi (sfavorito → più rischio, favorito → più sicurezza). Riusa proiezioni, lineupValue e simulazione (delta probabilità per giornata).
+- Distinzione vs altri siti: continuità con l'asta (lega/rosa/avversari già dentro), spiegazione in parole semplici del perché, collegamento con la riparazione di gennaio (dove la rosa perde punti ogni settimana).
+- Note "da tifoso" (forma recente, stesso periodo dell'anno scorso, contro quella squadra, ex squadra): mostrate come seconda riga/curiosità, separate dal consiglio, peso solo nei ballottaggi stretti. Dati: due stagioni Sportmonks.
+- Radar "Moneyball": gregari non top da 6,5 fisso, con statistiche diverse per ruolo (centrali: contrasti vinti, intercetti, duelli aerei, spazzate; terzini: cross, progressioni; centrocampisti: passaggi chiave/filtranti; ali: dribbling, tiri). Set da proporre a Iacopo dai dati Sportmonks. Utile in asta (obiettivi, calderone) e in formazione.
+- Piani a scalini: solo asta a X; asta + formazione tutto l'anno a X + ~2,99 €.
+- Concorrenza (ricerca 3/12): Fantanalisi (prezzo equo, tabellone live con crediti rivali, "rilancia fino a/molla", formazione; Pass 9,99 €/stagione) è il più vicino; SuperAsta 14,99/19,99; FantaData 9,90; FantaMaster Premium 9,99; FantaAsta (Fantacalcio.it) gratis ma solo gestionale. Prezzo di mercato 10-20 €/stagione. Non possiamo dire "il primo tool d'asta". Distintivi: quanto cambia la probabilità di vincere il campionato se compri, rivale vero, calderone, grafica tutta in una pagina, tono.
+- Sportmonks: prova fino al 16/12, decidere entro il 14/12. Prima della scadenza scaricare tutto quello che serve (incluse statistiche dettagliate per il radar) e verificare nei termini se i dati scaricati restano utilizzabili dopo un'eventuale disdetta.
