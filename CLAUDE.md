@@ -171,3 +171,8 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Prezzo atteso = baseFair (inflazione), "Con l'asta di oggi" = fairOf (inflazione × andamento del ruolo).
 - Correzione: "Se lo prendi a X ti restano -N cr" non compare più quando i crediti non bastano.
 - I vecchi test UI in scratchpad (CB.js, AI.js, SE.js, MODE.js, FK.js) cercano elementi della v1 e vanno in timeout; i test del modello (NEW.js, AUG.js) danno gli stessi valori di prima.
+
+## Da fare il 4/12 (chiesto da Iacopo la sera del 3/12)
+- Strategia da rivedere completamente.
+- Chi compra solo la stagione (senza asta) deve poter caricare la propria rosa e quelle della lega: stesso import delle rose esportate dai siti (oggi è solo in Lega → asta di riparazione).
+- Simulare un'asta completa: servono esportazioni vere di una lega (rose in Excel da Leghe Fantacalcio / Fantacalcio Online) chieste a un amico; nel frattempo una lega finta generata da noi per i test.
