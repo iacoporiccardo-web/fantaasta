@@ -161,3 +161,13 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Sportmonks: prova fino al 16/12, decidere entro il 14/12. Prima della scadenza scaricare tutto quello che serve (incluse statistiche dettagliate per il radar) e verificare nei termini se i dati scaricati restano utilizzabili dopo un'eventuale disdetta.
 - Opzione "Sono il battitore" in Strategia (chiesta da Iacopo il 3/12): solo se è spuntata, nella schermata d'asta compare il pulsante "Estrai il prossimo" accanto alla ricerca. Il tool estrae il giocatore da chiamare: a caso tra i non ancora chiamati (asta random, rispettando l'eventuale ordine per ruolo P→D→C→A), oppure il successivo nell'ordine (asta alfabetica, già fatto con "Prossimo in ordine"). Senza la spunta il pulsante non c'è.
 - Testi decisi il 3/12: "Se te lo aggiudichi · % vittoria 11% → 19%"; "Se lo prende Marco scendi al 9%, lui sale al 27%. Pur di non lasciarlo a lui, vale fino a 195."; sotto Offri fino a: "a metà tra il tuo budget (163) e quanto vale per la tua rosa (177)"; riga rossa evidenziata "Con l'asta di oggi ~172" (prezzo adattivo, anche in Base); numeri del giocatore in riquadri; Vittoria in alto in un riquadro piccolo.
+
+## v2.0 (3/12 notte): nuova grafica nell'app
+- Landing come pagina iniziale (tab "home", senza intestazione dell'app); i pulsanti "Provalo gratis" portano a La mia lega.
+- Intestazione nuova: logo → home; La mia lega · Asta · Stagione; dentro Asta i passi "Strategia › Asta live"; Crediti e Rosa grandi; Vittoria in riquadro piccolo (Base) o Tempo (Pro); interruttore Base/Pro (state.mode).
+- Asta live ricostruita (renderAsta, renderCard, renderPool, renderMine, renderRivals, renderOpps, renderPlan, renderTrend): tutto in una pagina; fitAsta() calcola l'altezza e sotto 1360×880 applica zoom invece dello scroll. Sotto 900 px di larghezza si impila e scorre (telefono).
+- Strategia: opzione "Chi chiama i giocatori?" (config.battitore si/no): solo con "Sono il battitore" compare "Estrai il prossimo".
+- Riquadro "Chi l'ha preso?" in una riga, nomi brevi (Avv. N / AN in Pro). Rivali e Ultimi acquisti con carattere secondo il numero di squadre (oppFont).
+- Prezzo atteso = baseFair (inflazione), "Con l'asta di oggi" = fairOf (inflazione × andamento del ruolo).
+- Correzione: "Se lo prendi a X ti restano -N cr" non compare più quando i crediti non bastano.
+- I vecchi test UI in scratchpad (CB.js, AI.js, SE.js, MODE.js, FK.js) cercano elementi della v1 e vanno in timeout; i test del modello (NEW.js, AUG.js) danno gli stessi valori di prima.
