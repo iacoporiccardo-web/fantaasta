@@ -176,3 +176,4 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Strategia da rivedere completamente.
 - Chi compra solo la stagione (senza asta) deve poter caricare la propria rosa e quelle della lega: stesso import delle rose esportate dai siti (oggi è solo in Lega → asta di riparazione).
 - Simulare un'asta completa: servono esportazioni vere di una lega (rose in Excel da Leghe Fantacalcio / Fantacalcio Online) chieste a un amico; nel frattempo una lega finta generata da noi per i test.
+- Pagina di iscrizione (chiesta il 4/12): il pulsante "Iscriviti alla prova" della landing porta a una pagina dove le persone lasciano la mail. Usi: aggiornamenti, newsletter, accesso alla versione finale a prezzo calmierato, rinnovi. Serve: consenso separato per la newsletter (GDPR), informativa privacy, doppia conferma via mail; servizio email (es. Brevo/MailerLite, piano gratuito) o raccolta su Cloudflare (Pages Functions + D1).
