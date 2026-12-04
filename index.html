@@ -987,7 +987,7 @@ body{margin:0}
       <h3>Rose attuali · asta di riparazione</h3>
       <div class="ripimport">
         <div class="callrow"><label class="btn sm" for="ripfile" style="text-transform:none;letter-spacing:0;color:var(--accent-ink)">Carica il file delle rose</label><input id="ripfile" type="file" accept=".xlsx,.xls,.csv,.txt" multiple hidden>
-          <span class="small muted">Excel o CSV esportato dalla tua lega, anche più file insieme. Leghe Fantacalcio: Esporta XLSX (le rose) e, da "Leghe x FantaAsta", la Lista calciatori (gli svincolati). Fantacalcio Online: In rosa → esporta tutte le rose.</span></div>
+          <span class="small muted">Leghe Fantacalcio: nella pagina delle rose, Esporta XLSX. Fantacalcio Online: In rosa → esporta tutte le rose. Va bene anche un CSV.</span></div>
         <div id="ripimport"></div>
       </div>
       <p class="hint">Oppure, per ogni squadra, incolla i giocatori che restano in rosa (uno per riga: numeri e ruoli accanto al nome vengono ignorati) e scrivi i crediti disponibili per la riparazione, già contati gli svincoli.</p>
@@ -1218,7 +1218,14 @@ let PLAYERS=SAMPLE;
    Fantacalcio. All'asta vanno solo gli svincolati: chi è nel listone e non è in nessuna rosa (o chi è nella lista svincolati).
    Club, ruoli Mantra e quotazione Mantra (il valore che si recupera svincolando) vengono da Fantacalcio. */
 let _fcAll=null,_fcBaseL=null,_fcFor=null,_fcKey='',_fcMatch=null,_fcByFid=null;
-function fcData(){const F=state.config.rip.fc;return F&&F.players&&Object.keys(F.players).length?F:null}
+/* Il listone Fantacalcio sta sul sito accanto a giocatori.csv (quotazioni.xlsx): così all'utente basta caricare l'Excel delle rose.
+   Se carica a mano il listone o la lista svincolati, quelli si sommano. */
+let FC_LISTONE=null,_fcMerged=null,_fcMergedKey='';
+function fcData(){const F=state.config.rip.fc,hasF=F&&F.players&&Object.keys(F.players).length;
+  if(!FC_LISTONE)return hasF?F:null;if(!hasF)return FC_LISTONE;
+  const k=FC_LISTONE.at+'|'+F.at;if(_fcMerged&&_fcMergedKey===k)return _fcMerged;
+  const P={};Object.entries(FC_LISTONE.players).forEach(([k2,v])=>P[k2]=v);Object.entries(F.players).forEach(([k2,v])=>P[k2]={...(P[k2]||{}),...v});
+  _fcMerged={players:P,free:F.free,at:k};_fcMergedKey=k;return _fcMerged}
 function fcBase(){fcBuild();return _fcBaseL}
 function fcByFid(fid){fcBuild();return _fcByFid?_fcByFid.get(+fid):null}
 function fcBuild(){
@@ -2212,7 +2219,7 @@ lega.addEventListener('change',async e=>{
       const fr=parseFcRose(grids);if(fr){rose=fr;continue}
       const t=parseRosterGrids(grids);if(t.length)rose=t.map(x=>({...x,plain:true}));else errs.push('Nel file '+f.name+' non ho riconosciuto nessuna rosa.')}
     save();resetCaches();fcBuild();
-    if(_fcMatch)info.push(`Nel nostro elenco ne ritrovo ${_fcMatch.matched}; ${_fcMatch.added.length} li aggiungo con i dati di Fantacalcio${_fcMatch.added.length?` (${_fcMatch.added.slice(0,5).map(esc).join(', ')}${_fcMatch.added.length>5?'…':''})`:''}.`);
+    if(_fcMatch&&info.length)info.push(`Nel nostro elenco ne ritrovo ${_fcMatch.matched}; ${_fcMatch.added.length} li aggiungo con i dati di Fantacalcio${_fcMatch.added.length?` (${_fcMatch.added.slice(0,5).map(esc).join(', ')}${_fcMatch.added.length>5?'…':''})`:''}.`);
     if(roseCsv&&!fcData()){errs.push('Le rose in CSV hanno i codici di Fantacalcio al posto dei nomi: carica anche il listone (Quotazioni) oppure l\'Excel delle rose.');roseCsv=null}
     const src=roseCsv||rose,teams=src?(src[0].plain?src:fcRoseTeams(src)):null;
     ui.ripImport={teams,info:info.join(' ')+(errs.length?` <span style="color:var(--bad)">${errs.map(esc).join(' ')}</span>`:''),error:!teams&&!info.length?errs.join(' ')||'File non letto.':''};
@@ -2783,7 +2790,12 @@ setTab(state.tab||'home');
    Con #admin resta il file caricato a mano. */
 (async()=>{if(location.hash==='#admin')return;
   for(const f of ['giocatori.csv','dati/giocatori.csv']){try{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)continue;
-    const ds=buildDataset(await r.text(),f);if(ds.players.length){useDataset(ds);setTab(state.tab||'home');return}}catch(e){}}})();
+    const ds=buildDataset(await r.text(),f);if(ds.players.length){useDataset(ds);setTab(state.tab||'home');break}}catch(e){}}
+  /* listone Fantacalcio della settimana (Quotazioni_Fantacalcio_*.xlsx rinominato quotazioni.xlsx) */
+  for(let k=0;k<50&&typeof XLSX==='undefined';k++)await new Promise(r=>setTimeout(r,100));if(typeof XLSX==='undefined')return;
+  for(const f of ['quotazioni.xlsx','dati/quotazioni.xlsx']){try{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)continue;
+    const wb=XLSX.read(await r.arrayBuffer(),{type:'array'}),lst=parseFcListone(wb.SheetNames.map(n=>({sheet:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''})})));
+    if(lst.length){const P={};lst.forEach(x=>P[x.fid]=x);FC_LISTONE={players:P,free:null,at:'L'+lst.length};resetCaches();setTab(state.tab||'home');return}}catch(e){}}})();
 </script>
 </body>
 </html>
