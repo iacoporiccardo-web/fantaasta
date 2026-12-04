@@ -987,6 +987,9 @@ body{margin:0}
 
     <div class="panel" id="rip-panel" hidden>
       <h3>Rose attuali · asta di riparazione</h3>
+      <div class="field"><span class="lab">Nella tua lega si comprano svincolati durante l'anno?</span>
+        <div class="seg" data-group="config.svincAnno"><button type="button" data-val="si">Sì, tutto l'anno</button><button type="button" data-val="no">No, solo ad agosto e a gennaio</button></div>
+        <span class="small muted">Se no, i crediti che avanzano dopo questa asta non servono più: conviene spenderli. Se sì, conviene tenerne un po'.</span></div>
       <div class="ripimport">
         <div class="callrow"><label class="btn sm" for="ripfile" style="text-transform:none;letter-spacing:0;color:var(--accent-ink)">Carica il file delle rose</label><input id="ripfile" type="file" accept=".xlsx,.xls,.csv,.txt" multiple hidden>
           <span class="small muted">Leghe Fantacalcio: nella pagina delle rose, Esporta XLSX. Fantacalcio Online: In rosa → esporta tutte le rose. Va bene anche un CSV.</span></div>
@@ -1193,7 +1196,7 @@ const SAMPLE=RAW.map(([name,team,role,mantra,v,fm,tit,rig])=>({id:slug(name+'-'+
 /* ---------- Stato ---------- */
 const DEFAULT={
   tab:'home',mode:'base',
-  config:{battitore:'no',modalita:'classic',formato:'calendario',tipoAsta:'chiamata',consigli:'oggettivi',partecipanti:8,budget:500,data:'',
+  config:{battitore:'no',svincAnno:'no',modalita:'classic',formato:'calendario',tipoAsta:'chiamata',consigli:'oggettivi',partecipanti:8,budget:500,data:'',
     nomi:['Tu','Avversario 2','Avversario 3','Avversario 4','Avversario 5','Avversario 6','Avversario 7','Avversario 8'],
     rosa:{P:3,D:8,C:8,A:6},mantra:{portieri:3,maxRosa:25},fase:'iniziale',rip:{teams:[]},modulo:'3-4-3',plan:{P:7,D:16,C:29,A:48}},
   targets:[{id:'svilar-roma',slot:1},{id:'malen-roma',slot:1}],
@@ -1405,6 +1408,13 @@ function coverage(players){return schema().map(pos=>players.filter(p=>p.role!=='
 function posLabel(pos){return pos.join('/')}
 
 /* ---------- Motore di consiglio ---------- */
+/* Quanto ogni svincolato migliorerebbe la tua formazione (punti attesi a giornata), per l'asta di riparazione */
+let _ripAlt=null,_ripAltKey='';
+function ripAlt(){const k=state.sales.length+'|'+JSON.stringify((state.config.rip.teams[0]||{}).rel||[])+'|'+n()+'|'+(_fcKey||'');if(_ripAlt&&_ripAltKey===k)return _ripAlt;
+  const me=roster(0).map(x=>unit(x.p)),base=strength(me,true),cache=new Map();
+  const gain=q=>{if(cache.has(q.id))return cache.get(q.id);const v=strength(me.concat(unit(q)),true)-base;cache.set(q.id,v);return v};
+  const list=all().filter(q=>!saleOf(q.id)&&!q.custom).sort((a,b)=>val(b)-val(a)).slice(0,40).map(q=>({id:q.id,name:q.name,fair:fairOf(q),g:gain(q)})).filter(x=>x.g>0.005).sort((a,b)=>b.g-a.g);
+  _ripAlt={gain,list};_ripAltKey=k;return _ripAlt}
 function evaluate(p){
   const c=state.config,r=p.role,me=roster(0),mine=me.filter(x=>x.p.role===r);
   const need=macroNeed(r),roleLeft=need-mine.length;
@@ -1487,12 +1497,19 @@ function evaluate(p){
   out.be=lim;out.plan=plan;out.team=lim;out.wTeam=wt;
   let max=Math.round((1-wt)*plan+wt*lim);
   if(lim<1&&wt>=.5)R.unshift('Con la rosa che hai, a nessun prezzo rafforza la tua squadra: i crediti ti servono per gli altri posti.');
-  /* Riparazione: la rosa è già piena e i crediti avanzati servono per gli svincolati durante l'anno.
-     Senza questo tetto, un doppione da 1 cr risultava "fino a 20" solo perché non c'è altro da comprare. */
+  /* Riparazione. Il tetto lo decide chi resta da chiamare: se tra gli svincolati c'è chi ti migliora di più,
+     tieni i crediti per lui. Se nella lega gli svincolati si comprano solo nelle sessioni di mercato (opzione in La mia lega),
+     dopo questa asta i crediti non valgono più nulla e, se non resta di meglio, si possono spendere tutti.
+     Se invece si comprano tutto l'anno, conviene anche tenerne un po': per una riserva non oltre ~1,5× l'atteso, per un titolare ~3×. */
   /* Rose senza limite: i portieri non hanno tetto, ma oltre quelli indicati in Lega non servono */
   if(r==='P'&&capacity()===Infinity){const por=Number(c.mantra.portieri)||3,have=count(0,'P');if(have>=por&&max>1){max=1;R.unshift(`Hai già ${have} portieri: ne bastano ${por}.`)}}
-  if(isRip()&&max>fair){const starter=/^Titolare/.test(out.place||''),top=starter?Math.max(fair*3,fair+5):Math.max(fair+1,Math.round(fair*1.5));
-    if(max>top){max=top;R.push(starter?`Oltre ${top} cr non conviene: i crediti che avanzano ti servono per gli svincolati durante l'anno.`:`Sarebbe una riserva: oltre ${top} cr non conviene, i crediti che avanzano ti servono durante l'anno.`)}}
+  if(isRip()){const A=ripAlt(),g=A.gain(p),better=A.list.filter(x=>x.id!==p.id&&x.g>g*1.15&&x.fair<=cr);
+    let keep=0;const keepFor=[];better.forEach(x=>{if(keep+x.fair<=cr-1){keep+=x.fair;keepFor.push(x)}});
+    if(g<=0.005&&max>1){max=1;R.unshift('Con la rosa che hai non ti migliora: al massimo 1 cr.')}
+    else if(keep>0&&max>cr-keep){max=Math.max(Math.min(fair,cr),cr-keep);R.push(`Tieni ${keep} cr per ${list(keepFor.slice(0,3).map(x=>x.name))}${keepFor.length>3?' e altri':''}: ancora da chiamare e ti migliora${keepFor.length>1?'no':''} di più.`)}
+    if(state.config.svincAnno==='si'&&max>fair){const starter=/^Titolare/.test(out.place||''),top=starter?Math.max(fair*3,fair+5):Math.max(fair+1,Math.round(fair*1.5));
+      if(max>top){max=top;R.push(starter?`Oltre ${top} cr non conviene: i crediti che avanzano ti servono per gli svincolati durante l'anno.`:`Sarebbe una riserva: oltre ${top} cr non conviene, i crediti che avanzano ti servono per gli svincolati durante l'anno.`)}}
+    else if(state.config.svincAnno!=='si'&&!keep&&g>0.005&&max>=Math.max(fair*2,fair+3))R.push('Dopo questa asta i crediti non servono più: se non resta di meglio, puoi spingerti.')}
   if(max>cap){max=cap;R.push(`Puoi offrire al massimo ${cap} cr: tieni 1 cr per ogni posto ancora vuoto.`)}
   out.max=max;out.deal=Math.max(1,Math.round(Math.min(fair,Math.max(1,max))*.75));
   if(left>1){const rest=cr-fair,avg=Math.round(rest/(left-1));R.push(rest>=left-1?`Se lo prendi a ${fair} cr ti restano ${rest} cr per ${left-1} posti (${avg} cr a posto).`:`A ${fair} cr non ci arrivi: hai ${cr} cr per ${left} posti.`)}
@@ -1907,7 +1924,7 @@ function buildDataset(text,fileName){
   const withAdv=players.filter(p=>Object.keys(p.hist[p.hist.length-1].adv).length).length;
   return{name:fileName||'file',players,seasons,errs,ignored,withAdv,hasQuot:players.some(p=>p.v>1)};
 }
-function resetCaches(){_fcAll=null;_fcFor=null;if(typeof _lim!=='undefined')_lim.clear();_ssMap=null;_pre=null;_roleMean=null;_adv=null;_model=null;_modelKey='';_map=null;_mapN=-1;_infl=null;_inflKey='';_pt=null;_ptKey='';_win.clear()}
+function resetCaches(){_fcAll=null;_fcFor=null;_ripAlt=null;if(typeof _lim!=='undefined')_lim.clear();_ssMap=null;_pre=null;_roleMean=null;_adv=null;_model=null;_modelKey='';_map=null;_mapN=-1;_infl=null;_inflKey='';_pt=null;_ptKey='';_win.clear()}
 function useDataset(ds){DATASET=ds;PLAYERS=ds?ds.players:SAMPLE;resetCaches()}
 function loadDataset(){try{const t=localStorage.getItem(DKEY);if(t){const o=JSON.parse(t);useDataset(buildDataset(o.text,o.name))}}catch(e){}}
 function saveDataset(text,name){try{if(text)localStorage.setItem(DKEY,JSON.stringify({text,name}));else localStorage.removeItem(DKEY)}catch(e){}}
