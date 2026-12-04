@@ -630,6 +630,7 @@ main.asta{max-width:none;padding:0}
 .plist .pr{display:flex;justify-content:space-between;gap:6px;padding-left:7px;border-left:3px solid var(--line);margin-bottom:3px;break-inside:avoid}
 .plist .pr.P{border-color:var(--rP)}.plist .pr.D{border-color:var(--rD)}.plist .pr.C{border-color:var(--rC)}.plist .pr.A{border-color:var(--rA)}
 .plist .pr.miss{color:var(--bad);font-weight:600}
+.plist .pr.old{color:var(--muted);font-size:.85em;column-span:all}
 .plist.two{column-count:2;column-fill:auto;column-gap:14px}
 .mpitch{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
 .mpitch .mid{position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
@@ -672,7 +673,7 @@ main.asta{max-width:none;padding:0}
   .av-grid,.av.pro .av-grid{grid-template-columns:minmax(0,1fr)}
   .av-card,.av.pro .av-card{grid-template-columns:1fr}
   .av-win{grid-template-columns:repeat(4,minmax(0,1fr))}.av-win .lab{grid-column:1/-1}
-  .av-buy{flex-wrap:wrap}.av-buy .bwho{flex-wrap:wrap}
+  .av-buy{flex-wrap:wrap}.av-buy .bwho{flex-wrap:wrap;flex:1 1 100%;overflow:visible}.av-buy .lab{flex:1 1 100%}.av-buy .bchip,.av.pro .av-buy .bchip{flex:0 0 auto;max-width:48%;padding:8px 10px;font-size:.9rem}.av-buy input{flex:1 1 auto}
   .tiles,.av.pro .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
   .pool .tier{grid-template-columns:1fr}.pool .chips{flex-wrap:wrap}
   .opps{min-height:260px}
@@ -1267,7 +1268,8 @@ function count(i,r){return roster(i).filter(x=>x.p.role===r).length}
 function sumRosa(){return ROLES.reduce((s,r)=>s+(Number(state.config.rosa[r])||0),0)}
 function capacity(){if(!isMantra())return sumRosa();const m=Number(state.config.mantra.maxRosa)||25;return m>40?Infinity:m}
 function minSlots(){return isMantra()?Math.min(capacity(),25):sumRosa()}
-function roleLimit(r){if(!isMantra())return Number(state.config.rosa[r])||0;return r==='P'?(Number(state.config.mantra.portieri)||3):Infinity}
+/* Rose senza limite (Mantra): nessun tetto nemmeno ai portieri. Nella lega di prova SS Ucciolo ne ha 4. */
+function roleLimit(r){if(!isMantra())return Number(state.config.rosa[r])||0;if(capacity()===Infinity)return Infinity;return r==='P'?(Number(state.config.mantra.portieri)||3):Infinity}
 function macroNeed(r){if(!isMantra())return Number(state.config.rosa[r])||0;const por=Number(state.config.mantra.portieri)||3;if(r==='P')return por;return Math.round((minSlots()-por)*({D:8,C:8,A:6}[r])/22)}
 function slotsLeft(i){return Math.max(0,minSlots()-roster(i).length)}
 function canBuy(i,r){return count(i,r)<roleLimit(r)&&roster(i).length<capacity()}
@@ -1382,7 +1384,7 @@ function inflation(){
   let money=0,slots=0;teams().forEach((nm,i)=>{const c=credits(i),sl=isRip()?(c>0?Math.max(0,Math.min(capacity()-roster(i).length,Math.max(1,Math.round(c/6)))):0):slotsLeft(i);money+=Math.max(0,c-sl);slots+=sl});
   const rest=all().filter(q=>!saleOf(q.id)).map(val).sort((x,y)=>y-x).slice(0,slots);
   const V=rest.reduce((t,x)=>t+(x-1),0);
-  _infl=V>0?Math.min(2.5,Math.max(isRip()?.005:.4,money/V)):1;_inflKey=key;return _infl;
+  _infl=V>0?Math.min(2.5,Math.max(isRip()?.005:.4,money/V)):isRip()?.005:1;_inflKey=key;return _infl;
 }
 
 /* Slot suggerito: posizione nella classifica del ruolo divisa per il numero di partecipanti */
@@ -1485,6 +1487,12 @@ function evaluate(p){
   out.be=lim;out.plan=plan;out.team=lim;out.wTeam=wt;
   let max=Math.round((1-wt)*plan+wt*lim);
   if(lim<1&&wt>=.5)R.unshift('Con la rosa che hai, a nessun prezzo rafforza la tua squadra: i crediti ti servono per gli altri posti.');
+  /* Riparazione: la rosa è già piena e i crediti avanzati servono per gli svincolati durante l'anno.
+     Senza questo tetto, un doppione da 1 cr risultava "fino a 20" solo perché non c'è altro da comprare. */
+  /* Rose senza limite: i portieri non hanno tetto, ma oltre quelli indicati in Lega non servono */
+  if(r==='P'&&capacity()===Infinity){const por=Number(c.mantra.portieri)||3,have=count(0,'P');if(have>=por&&max>1){max=1;R.unshift(`Hai già ${have} portieri: ne bastano ${por}.`)}}
+  if(isRip()&&max>fair){const starter=/^Titolare/.test(out.place||''),top=starter?Math.max(fair*3,fair+5):Math.max(fair+1,Math.round(fair*1.5));
+    if(max>top){max=top;R.push(starter?`Oltre ${top} cr non conviene: i crediti che avanzano ti servono per gli svincolati durante l'anno.`:`Sarebbe una riserva: oltre ${top} cr non conviene, i crediti che avanzano ti servono durante l'anno.`)}}
   if(max>cap){max=cap;R.push(`Puoi offrire al massimo ${cap} cr: tieni 1 cr per ogni posto ancora vuoto.`)}
   out.max=max;out.deal=Math.max(1,Math.round(Math.min(fair,Math.max(1,max))*.75));
   if(left>1){const rest=cr-fair,avg=Math.round(rest/(left-1));R.push(rest>=left-1?`Se lo prendi a ${fair} cr ti restano ${rest} cr per ${left-1} posti (${avg} cr a posto).`:`A ${fair} cr non ci arrivi: hai ${cr} cr per ${left} posti.`)}
@@ -2523,7 +2531,7 @@ function renderAsta(){
   const mid=document.getElementById('avmid'),side=document.getElementById('avside'),$=id=>document.getElementById(id);
   if(pro){mid.append($('rivals'),$('opps'));side.append($('mine'),$('planbox'),$('trendbox'))}
   else side.append($('mine'),$('rivals'),$('opps'),$('planbox'),$('trendbox'));
-  $('planbox').hidden=$('trendbox').hidden=!pro;$('winbar').hidden=!pro;
+  $('trendbox').hidden=!pro;$('planbox').hidden=!pro||isRip(); /* il piano per reparto è dell'asta di agosto */$('winbar').hidden=!pro;
   const bat=state.config.battitore==='si',rb=$('rand');rb.hidden=!bat;
   rb.textContent=state.config.tipoAsta==='alfabetica'?'Prossimo in ordine':'Estrai il prossimo';
   renderHeader();renderCard();renderPool();renderMine();renderRivals();renderOpps();if(pro){renderPlan();renderTrend()}
@@ -2565,7 +2573,7 @@ function renderCard(){
   const atteso=Math.round(baseFair(p)),oggi=fairOf(p);
   const dec=s?(s.pre?`<p class="dsold">Già nella rosa di <b>${esc(tm[s.team]||'?')}</b></p>`:`<p class="dsold">Venduto a <b>${esc(tm[s.team]||'?')}</b> per <b>${s.price} cr</b></p><button type="button" class="linkbtn" data-undo="${s.t}">Annulla vendita</button>`):`
       <span class="verdict v-${ev.verdict}">${vl}</span>
-      <div><span class="k">Offri fino a</span><div class="big">${nov?'—':ev.max}<small>${nov?'':' cr'}</small></div>${pro&&!nov?`<span class="sub">a metà tra il tuo budget (${ev.plan}) e quanto vale per la tua rosa (${ev.team})</span>`:''}</div>
+      <div><span class="k">Offri fino a</span><div class="big">${nov?'—':ev.max}<small>${nov?'':' cr'}</small></div>${pro&&!nov&&ev.plan!==undefined&&ev.team!==undefined?`<span class="sub">a metà tra il tuo budget (${ev.plan}) e quanto vale per la tua rosa (${ev.team})</span>`:''}</div>
       <div class="drows"><div><span>Affare sotto</span><b>${ev.deal}</b></div><div><span>Prezzo atteso</span><b>${atteso}</b></div><div class="hot" title="Il prezzo atteso corretto con quanto si sta pagando in questa asta"><span>Con l'asta di oggi</span><b>~${oggi}</b></div></div>
       <div class="dimp" id="impact"><span class="k">Se te lo aggiudichi</span><span class="k2">% vittoria</span><span class="inote">Simulo la stagione…</span></div>`;
   const head=`<div class="who"><span class="chip ${p.role}">${p.role}</span><div><h2>${esc(p.name)}</h2>
@@ -2628,7 +2636,7 @@ function renderBuy(){
     <button type="button" class="btn quiet sm" id="skip" title="Nessuno l'ha preso">Invenduto</button>`;
 }
 function renderMine(){
-  const el=document.getElementById('mine'),pro=PRO(),c=state.config,my=roster(0),pitchOn=!!ui.pitch;
+  const el=document.getElementById('mine'),pro=PRO(),c=state.config,pitchOn=!!ui.pitch;let my=roster(0);
   const L=lineup(my.map(x=>unit(x.p)),c.modulo),miss=L.slots.filter(s=>!s.u).length;
   const sub=`${c.modulo} · ${miss?`mancano ${miss} titolari`:'titolari completi'}`;
   let body='';
@@ -2636,10 +2644,15 @@ function renderMine(){
     const rows=['A','C','D','P'],h=pro?170:132,step=(h-30)/3;
     body=`<div class="mpitch" style="height:${h}px" aria-label="La tua formazione in campo"><div class="mid"></div>${rows.map((r,k)=>`<div class="row" style="top:${4+k*step}px">${L.slots.filter(s=>s.r===r).map(s=>s.u?`<span class="pp ${r}">${esc(shortName(s.u.name))}</span>`:`<span class="pp miss">da prendere</span>`).join('')}</div>`).join('')}</div>`;
   }else if(!pro){
+    /* All'asta di riparazione la rosa è già lunga: si vedono per nome solo gli acquisti di oggi, gli altri si contano */
+    const nms=lst=>{if(!isRip())return lst.length?lst.map(x=>esc(shortName(x.p.name))).join(', '):'<span class="none">nessuno</span>';const buy=lst.filter(x=>!x.pre),old=lst.length-buy.length;
+      return buy.length?`<b>${buy.map(x=>esc(shortName(x.p.name))).join(', ')}</b>${old?`<span class="none"> + ${old} già in rosa</span>`:''}`:old?`<span class="none">${old} già in rosa</span>`:'<span class="none">nessuno</span>'};
     body=`<div class="rlist" data-fit2 style="height:${ui.rlistH||128}px">${ROLES.map(r=>{const lst=my.filter(x=>x.p.role===r),need=macroNeed(r);
-      return `<div class="rrow"><span class="rchip ${r}">${r}</span><span class="nm">${lst.length?lst.map(x=>esc(shortName(x.p.name))).join(', '):'<span class="none">nessuno</span>'}</span><span class="ct">${lst.length}/${roleLimit(r)===Infinity?'~'+need:need}</span></div>`}).join('')}</div>`;
+      return `<div class="rrow"><span class="rchip ${r}">${r}</span><span class="nm">${nms(lst)}</span><span class="ct">${lst.length}/${roleLimit(r)===Infinity?'~'+need:need}</span></div>`}).join('')}</div>`;
   }else{
-    body=`<div class="plist" data-fit2 style="height:${ui.plistH||150}px">${ROLES.map(r=>{const lst=my.filter(x=>x.p.role===r);
+    const old=isRip()?my.filter(x=>x.pre):[],head=old.length?`<div class="pr old"><span>Già in rosa: ${ROLES.map(r=>`${r} ${old.filter(x=>x.p.role===r).length}`).join(' · ')}</span><span></span></div>${my.length===old.length?'<div class="pr old"><span>Ancora nessun acquisto oggi</span><span></span></div>':''}`:'';
+    if(old.length)my=my.filter(x=>!x.pre);
+    body=`<div class="plist" data-fit2 style="height:${ui.plistH||150}px">${head}${old.length&&!my.length?'':ROLES.map(r=>{const lst=my.filter(x=>x.p.role===r);if(old.length&&!lst.length)return '';
       return lst.length?lst.map(x=>`<div class="pr ${r}"><span>${esc(shortName(x.p.name))}</span><span>${x.price}</span></div>`).join(''):`<div class="pr ${r} miss"><span>${ROLE_NAME[r]}: 0 su ${macroNeed(r)}</span><span></span></div>`}).join('')}</div>`;
   }
   el.innerHTML=`<div class="bh"><h3>La tua rosa</h3><div class="tog" role="group" aria-label="Vista della rosa"><button type="button" data-pitch="0" aria-pressed="${!pitchOn}">Elenco</button><button type="button" data-pitch="1" aria-pressed="${pitchOn}">In campo</button></div></div>
@@ -2672,7 +2685,7 @@ function renderOpps(){
     const w=ui.win&&ui.win.all;
     const head=`<div class="orow h" style="grid-template-columns:${cols}"><span>Squadra</span>${pro?'<span class="r">Vince</span>':''}<span class="r">Crediti</span><span class="r">Max</span><span>${pro?'P·D·C·A':'Liberi P·D·C·A'}</span></div>`;
     rows=head+tm.map((nm,i)=>i).filter(i=>i>0).sort((a,b)=>credits(b)-credits(a)).map(i=>{const mb=maxBid(i);
-      const lib=ROLES.map(r=>Math.max(0,(isMantra()&&r!=='P'?macroNeed(r):roleLimit(r))-count(i,r)));
+      const lib=ROLES.map(r=>Math.max(0,(isMantra()&&(r!=='P'||roleLimit(r)===Infinity)?macroNeed(r):roleLimit(r))-count(i,r)));
       const done=lib.every(x=>!x);
       return `<div class="orow" style="grid-template-columns:${cols}"><span class="nm" title="${esc(tm[i])}">${esc(tnm(i))}</span>${pro?`<span class="r">${w?pct(w[i]):'—'}</span>`:''}<span class="r">${credits(i)}</span><span class="r${mb>=fair?' red':''}">${mb}</span><span class="lib${done?' done':''}">${lib.slice(0,3).join('·')}·<b>${lib[3]}</b></span></div>`}).join('');
     foot=p&&!saleOf(p.id)?`<span>In rosso chi può arrivare al prezzo atteso di ${esc(shortName(p.name))}.</span>`:'<span>Posti liberi per ruolo: portieri, difensori, centrocampisti, attaccanti.</span>';
