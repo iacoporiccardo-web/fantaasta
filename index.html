@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 </head>
-<body>
 <title>fanta AstafacIle</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%207859%207859%22%3E%3Crect%20width%3D%227859%22%20height%3D%227859%22%20rx%3D%221572%22%20fill%3D%22%23161616%22/%3E%3Cg%20transform%3D%22translate%281618%2C4937%29%22%3E%3Cpath%20d%3D%22M1060%20-1536V-1136H780V0H228V-1136H32V-1536H228V-1580Q228%20-1865%20378.0%20-2004.5Q528%20-2144%20780%20-2144Q885%20-2144%20984.5%20-2128.0Q1084%20-2112%201132%20-2100L1052%20-1704Q1022%20-1713%20982.0%20-1718.5Q942%20-1724%20912%20-1724Q834%20-1724%20807.0%20-1691.0Q780%20-1658%20780%20-1604V-1536Z%22%20fill%3D%22%23FFFFFF%22/%3E%3Cpath%20d%3D%22M1711.52%200H1111.52L1787.52%20-2048H2547.52L3223.52%200H2623.52L2505.52%20-392H1829.52ZM1955.52%20-808H2379.52L2175.52%20-1484H2159.52Z%20M3279.04%20-1600V-2048H4547.04V-1600H4191.04V-448H4547.04V0H3279.04V-448H3635.04V-1600Z%22%20fill%3D%22%23E59484%22/%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -677,6 +676,26 @@ main.asta{max-width:none;padding:0}
 body{margin:0}
 .lp a{color:inherit}
 .lp>*{min-width:0}
+/* landing a schermate */
+.lx{scroll-behavior:smooth}
+.lx>*{flex-shrink:0}
+.lx .snap:not(#lp-home){padding-top:56px!important;padding-bottom:56px!important}
+@media (max-height:820px) and (min-width:901px){.lx .snap:not(#lp-home){padding-top:32px!important;padding-bottom:32px!important}.lx .pitch{height:270px!important}.lx #lp-home{padding-top:24px!important;padding-bottom:20px!important}.lx #lp-come{margin-top:24px!important;padding-top:18px!important}}
+.lx a:hover{opacity:.85}
+.lx .snap{scroll-snap-align:start;min-height:calc(100vh - 71px);min-height:calc(100dvh - 71px);box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
+.lx footer{scroll-snap-align:end}
+@keyframes lxIn{from{opacity:0;transform:translateY(56px)}to{opacity:1;transform:none}}
+@keyframes lxOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-48px)}}
+@supports (animation-timeline: view()){
+@media (prefers-reduced-motion: no-preference){
+.lx .tx>*,.lx .im,.lx .gr>*{animation:lxIn linear both,lxOut linear both;animation-timeline:view(),view();animation-range:entry 15% cover 40%,exit 10% exit 85%}
+.lx .tx>*:nth-child(2),.lx .gr>*:nth-child(2){animation-range:entry 25% cover 45%,exit 10% exit 85%}
+.lx .tx>*:nth-child(3),.lx .gr>*:nth-child(3){animation-range:entry 35% cover 50%,exit 10% exit 85%}
+.lx .tx>*:nth-child(4),.lx .gr>*:nth-child(4){animation-range:entry 45% cover 55%,exit 10% exit 85%}
+.lx .im{animation-range:entry 35% cover 52%,exit 10% exit 85%}
+}}
+@media (max-width:900px){.lx{scroll-snap-type:y proximity!important;scroll-padding-top:0!important}.lx>header{position:static!important}.lx .snap{min-height:0;padding-top:64px!important;padding-bottom:64px!important}}
+#tab-iscrizione input:focus-visible,#tab-iscrizione button:focus-visible,.lx a:focus-visible{outline:2px solid #161616;outline-offset:2px}
 </style>
 
 <header class="hd" id="hd">
@@ -702,9 +721,9 @@ body{margin:0}
 
 <main class="wrap">
   <section id="tab-home" hidden>
-<div class="lp" style="min-height: 100vh; background: #F2F2EF; color: #161616; font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; display: flex; flex-direction: column">
+<div class="lp lx" style="height: 100vh; height: 100dvh; overflow-y: auto; scroll-snap-type: y mandatory; scroll-padding-top: 71px; background: #F2F2EF; color: #161616; font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; display: flex; flex-direction: column">
 
-<header style="background: #FFFFFF; border-bottom: 1px solid #DCDCD6; padding: 14px 4%">
+<header style="position: sticky; top: 0; z-index: 10; background: #FFFFFF; border-bottom: 1px solid #DCDCD6; padding: 14px 4%">
 <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px">
 <a href="#lp-home" aria-label="Pagina iniziale" style="display: flex; flex-direction: column; line-height: 1; text-decoration: none">
 <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.3em">FANTA</span>
@@ -719,19 +738,19 @@ body{margin:0}
 </div>
 </header>
 
-<section id="lp-home" style="padding: 88px 4% 72px">
+<section id="lp-home" class="snap" style="padding: 40px 4% 36px">
 <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 56px">
-<div style="flex: 1 1 min(520px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<div class="tx" style="flex: 1 1 min(520px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 22px">
 <span style="font-size: 14px; font-weight: 700; letter-spacing: 0.14em; color: #B9493A">L'ASSISTENTE PER LA TUA LEGA</span>
-<h1 style="margin: 0; font-size: clamp(44px, 6.5vw, 84px); line-height: 0.95; font-weight: 900; letter-spacing: -0.045em; text-wrap: balance">Non il solito prezzo statistico.<br><span style="color: #B9493A">Il prezzo per la tua squadra.</span></h1>
+<h1 style="margin: 0; font-size: clamp(44px, 6vw, 76px); line-height: 0.95; font-weight: 900; letter-spacing: -0.045em; text-wrap: balance">Non il solito prezzo statistico.<br><span style="color: #B9493A">Il prezzo per la tua squadra.</span></h1>
 <p style="margin: 0; font-size: 22px; line-height: 1.4; color: #3D3D3A; max-width: 30ch">Accanto a te durante l'asta. Ti segue tutto l'anno.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
-<a href="#" data-go="lega" style="text-decoration: none; background: #B9493A; color: #FFFFFF; font-weight: 800; font-size: 18px; padding: 18px 26px; border-radius: 10px">Prova l'asta di gennaio. Gratis.</a>
-<a href="#lp-come" style="text-decoration: none; font-weight: 600; font-size: 17px; padding: 18px 10px">Come funziona ↓</a>
+<a href="#lp-prova" style="text-decoration: none; background: #B9493A; color: #FFFFFF; font-weight: 800; font-size: 18px; padding: 18px 26px; border-radius: 10px">Prova l'asta di gennaio. Gratis.</a>
+<a href="#lp-asta" style="text-decoration: none; font-weight: 600; font-size: 17px; padding: 18px 10px">Scopri di più ↓</a>
 </div>
 </div>
 
-<div aria-label="Immagine: la scheda del giocatore durante l'asta" style="flex: 1 1 min(420px, 100%); min-width: 0; display: flex; justify-content: center">
+<div class="im" aria-label="Immagine: la scheda del giocatore durante l'asta" style="flex: 1 1 min(420px, 100%); min-width: 0; display: flex; justify-content: center">
 <div style="width: 100%; max-width: 460px; background: #161616; color: #FFFFFF; border-radius: 18px; padding: 30px 32px; display: flex; flex-direction: column; gap: 18px; transform: rotate(-2deg)">
 <div style="display: flex; align-items: center; gap: 12px">
 <span style="background: #F1C0B6; color: #161616; font-weight: 800; font-size: 14px; width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center">A</span>
@@ -748,29 +767,25 @@ body{margin:0}
 </div>
 </div>
 </div>
-</section>
-
-<section id="lp-come" style="background: #FFFFFF; border-top: 1px solid #DCDCD6; border-bottom: 1px solid #DCDCD6; padding: 64px 4%">
-<div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 40px">
-<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: clamp(40px, 4vw, 56px); font-weight: 900; color: #B9493A; line-height: 1">1</span><b style="font-size: 26px; letter-spacing: -0.02em">Imposti la lega.</b><span style="font-size: 17px; color: #3D3D3A; line-height: 1.45">Squadre, crediti, modulo. Due minuti.</span></div>
-<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: clamp(40px, 4vw, 56px); font-weight: 900; color: #B9493A; line-height: 1">2</span><b style="font-size: 26px; letter-spacing: -0.02em">Scrivi chi esce.</b><span style="font-size: 17px; color: #3D3D3A; line-height: 1.45">E chi se lo prende, a quanto.</span></div>
-<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: clamp(40px, 4vw, 56px); font-weight: 900; color: #B9493A; line-height: 1">3</span><b style="font-size: 26px; letter-spacing: -0.02em">Sai fin dove spingerti.</b><span style="font-size: 17px; color: #3D3D3A; line-height: 1.45">E perché. In una riga.</span></div>
+<div id="lp-come" class="gr" style="max-width: 1200px; width: 100%; margin: 40px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 24px 40px; border-top: 1px solid #DCDCD6; padding-top: 28px">
+<div style="display: flex; gap: 14px; align-items: baseline"><span style="font-size: 40px; font-weight: 900; color: #B9493A; line-height: 1">1</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 21px; letter-spacing: -0.02em">Imposti la lega.</b><span style="font-size: 15px; color: #3D3D3A; line-height: 1.4">Squadre, crediti, modulo. Due minuti.</span></div></div>
+<div style="display: flex; gap: 14px; align-items: baseline"><span style="font-size: 40px; font-weight: 900; color: #B9493A; line-height: 1">2</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 21px; letter-spacing: -0.02em">Scrivi chi esce.</b><span style="font-size: 15px; color: #3D3D3A; line-height: 1.4">E chi se lo prende, a quanto.</span></div></div>
+<div style="display: flex; gap: 14px; align-items: baseline"><span style="font-size: 40px; font-weight: 900; color: #B9493A; line-height: 1">3</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 21px; letter-spacing: -0.02em">Sai fin dove spingerti.</b><span style="font-size: 15px; color: #3D3D3A; line-height: 1.4">E perché. In una riga.</span></div></div>
 </div>
 </section>
-
-<section id="lp-asta" style="background: #161616; color: #FFFFFF; padding: 104px 4%">
+<section id="lp-asta" class="snap" style="background: #161616; color: #FFFFFF; padding: 104px 4%">
 <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
-<div style="flex: 1 1 min(460px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<div class="tx" style="flex: 1 1 min(460px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 26px">
 <span style="font-size: 14px; font-weight: 700; letter-spacing: 0.14em; color: #F1C0B6">ALL'ASTA</span>
 <h2 style="margin: 0; font-size: clamp(38px, 5vw, 68px); line-height: 0.98; font-weight: 900; letter-spacing: -0.04em; text-wrap: balance">Sai quando rilanciare. E quando mollare.</h2>
 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; font-size: 20px; line-height: 1.35">
-<li><b>Il tuo prezzo, non quello del listone.</b> <span style="color: #C9C9C3">Cambia a ogni acquisto, tuo e degli altri.</span></li>
+<li><b>Il tuo prezzo, non quello del listone.</b> <span style="color: #C9C9C3; position: relative">Cambia a ogni acquisto, tuo e degli altri.</span></li>
 <li><b>Chi te lo contende.</b> <span style="color: #C9C9C3">Crediti e buchi di tutti i rivali.</span></li>
 <li><b>Quanti top restano.</b> <span style="color: #C9C9C3">Se finiscono, ci punti. Se no, aspetti.</span></li>
 <li><b>Le tue probabilità di vincere.</b> <span style="color: #C9C9C3">Prima e dopo ogni acquisto.</span></li>
 </ul>
 </div>
-<div aria-label="Immagine: i rivali e i top ancora da chiamare" style="flex: 1 1 min(420px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div class="im" aria-label="Immagine: i rivali e i top ancora da chiamare" style="flex: 1 1 min(420px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 14px">
 <div style="background: #262624; border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: #C9C9C3">CHI TE LO CONTENDE</span>
 <span style="font-size: 19px; line-height: 1.4"><b style="color: #F1C0B6">Marco</b> · gli mancano 5 attaccanti e ha 240 crediti. È lui il rivale vero.</span>
@@ -785,24 +800,24 @@ body{margin:0}
 <span style="font-size: 16px; color: #8FD1A8; font-weight: 600">Ne restano 3: sopra 172 puoi lasciarlo andare.</span>
 </div>
 <div style="background: #262624; border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 10px">
-<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: #C9C9C3">RADAR DEI GREGARI · DIFENSORI</span><span style="font-size: 13px; color: #C9C9C3">i 6,5 fissi che nessuno guarda</span></div>
-<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; border-top: 1px solid #3A3A37; padding-top: 10px"><span style="font-size: 18px"><span style="display: inline-block; background: #BADBBF; color: #161616; font-weight: 800; font-size: 12px; width: 22px; text-align: center; border-radius: 4px; margin-right: 8px">D</span><b>Østigård</b> <span style="color: #C9C9C3; font-size: 15px">Genoa</span></span><b style="font-size: 18px">6,40 <span style="font-size: 12px; font-weight: 500; color: #C9C9C3">mv</span></b><span style="grid-column: 1 / -1; font-size: 14px; color: #8FD1A8; padding-left: 30px">65% di duelli vinti · 5 gol</span></div>
-<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; border-top: 1px solid #3A3A37; padding-top: 10px"><span style="font-size: 18px"><span style="display: inline-block; background: #BADBBF; color: #161616; font-weight: 800; font-size: 12px; width: 22px; text-align: center; border-radius: 4px; margin-right: 8px">D</span><b>Solet</b> <span style="color: #C9C9C3; font-size: 15px">Udinese</span></span><b style="font-size: 18px">6,29 <span style="font-size: 12px; font-weight: 500; color: #C9C9C3">mv</span></b><span style="grid-column: 1 / -1; font-size: 14px; color: #8FD1A8; padding-left: 30px">3,5 tra contrasti e intercetti a partita</span></div>
-<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; border-top: 1px solid #3A3A37; padding-top: 10px"><span style="font-size: 18px"><span style="display: inline-block; background: #BADBBF; color: #161616; font-weight: 800; font-size: 12px; width: 22px; text-align: center; border-radius: 4px; margin-right: 8px">D</span><b>Ramón</b> <span style="color: #C9C9C3; font-size: 15px">Como</span></span><b style="font-size: 18px">6,28 <span style="font-size: 12px; font-weight: 500; color: #C9C9C3">mv</span></b><span style="grid-column: 1 / -1; font-size: 14px; color: #8FD1A8; padding-left: 30px">61% di duelli vinti · 32 presenze</span></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: #C9C9C3">RADAR DEI GREGARI · ATTACCANTI</span><span style="font-size: 13px; color: #C9C9C3">i 6,5 fissi che nessuno guarda</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; border-top: 1px solid #3A3A37; padding-top: 10px"><span style="font-size: 18px"><span style="display: inline-block; background: #F1C0B6; color: #161616; font-weight: 800; font-size: 12px; width: 22px; text-align: center; border-radius: 4px; margin-right: 8px">A</span><b>S. Esposito</b> <span style="color: #C9C9C3; font-size: 15px">Cagliari</span></span><b style="font-size: 18px">6,43 <span style="font-size: 12px; font-weight: 500; color: #C9C9C3">mv</span></b><span style="grid-column: 1 / -1; font-size: 14px; color: #8FD1A8; padding-left: 30px">7 gol e 5 assist · 71 passaggi chiave</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; border-top: 1px solid #3A3A37; padding-top: 10px"><span style="font-size: 18px"><span style="display: inline-block; background: #F1C0B6; color: #161616; font-weight: 800; font-size: 12px; width: 22px; text-align: center; border-radius: 4px; margin-right: 8px">A</span><b>Laurienté</b> <span style="color: #C9C9C3; font-size: 15px">Sassuolo</span></span><b style="font-size: 18px">6,22 <span style="font-size: 12px; font-weight: 500; color: #C9C9C3">mv</span></b><span style="grid-column: 1 / -1; font-size: 14px; color: #8FD1A8; padding-left: 30px">7 gol e 9 assist · 30 dribbling riusciti</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; border-top: 1px solid #3A3A37; padding-top: 10px"><span style="font-size: 18px"><span style="display: inline-block; background: #F1C0B6; color: #161616; font-weight: 800; font-size: 12px; width: 22px; text-align: center; border-radius: 4px; margin-right: 8px">A</span><b>Davis</b> <span style="color: #C9C9C3; font-size: 15px">Udinese</span></span><b style="font-size: 18px">6,17 <span style="font-size: 12px; font-weight: 500; color: #C9C9C3">mv</span></b><span style="grid-column: 1 / -1; font-size: 14px; color: #8FD1A8; padding-left: 30px">10 gol e 4 assist · fantamedia 7,20</span></div>
 </div>
 </div>
 </div>
 </section>
 
-<section id="lp-formazione" style="padding: 104px 4%">
+<section id="lp-formazione" class="snap" style="padding: 104px 4%">
 <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap-reverse; gap: 56px; align-items: center">
-<div aria-label="Immagine: la formazione consigliata in campo" style="flex: 1 1 min(420px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 14px">
-<div style="position: relative; height: 340px; background: #DDE9DF; border-radius: 16px; overflow: hidden">
+<div class="im" aria-label="Immagine: la formazione consigliata in campo" style="flex: 1 1 min(420px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div class="pitch" style="position: relative; height: 340px; background: #DDE9DF; border-radius: 16px; overflow: hidden">
 <div style="position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid #FFFFFF"></div>
 <div style="position: absolute; left: 50%; top: 50%; width: 90px; height: 90px; margin: -45px 0 0 -45px; border: 2px solid #FFFFFF; border-radius: 50%"></div>
-<div style="position: absolute; left: 0; right: 0; top: 26px; display: flex; justify-content: space-evenly"><span style="background: #F1C0B6; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Malen</span><span style="background: #F1C0B6; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Esposito</span><span style="position: relative; background: #161616; color: #FFFFFF; font-weight: 800; font-size: 14px; padding: 7px 11px; border-radius: 6px; box-shadow: 0 0 0 3px #B9493A">Soulé<span style="position: absolute; left: 50%; top: 100%; transform: translate(-50%, 6px); white-space: nowrap; background: #B9493A; color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 3px 7px; border-radius: 4px">vince il ballottaggio</span></span></div>
-<div style="position: absolute; left: 0; right: 0; top: 112px; display: flex; justify-content: space-evenly"><span style="background: #BED3EC; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Paz</span><span style="background: #BED3EC; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Barella</span><span style="background: #BED3EC; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Moreira</span><span style="background: #BED3EC; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Pulisic</span></div>
-<div style="position: absolute; left: 0; right: 0; top: 200px; display: flex; justify-content: space-evenly"><span style="background: #BADBBF; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Dimarco</span><span style="background: #BADBBF; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Bastoni</span><span style="background: #BADBBF; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Gabriel</span></div>
+<div style="position: absolute; left: 0; right: 0; top: 8%; display: flex; justify-content: space-evenly"><span style="background: #F1C0B6; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Malen</span><span style="background: #F1C0B6; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Esposito</span><span style="position: relative; background: #161616; color: #FFFFFF; font-weight: 800; font-size: 14px; padding: 7px 11px; border-radius: 6px; box-shadow: 0 0 0 3px #B9493A">Soulé<span style="position: absolute; left: 50%; top: 100%; transform: translate(-50%, 6px); white-space: nowrap; background: #B9493A; color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 3px 7px; border-radius: 4px">vince il ballottaggio</span></span></div>
+<div style="position: absolute; left: 0; right: 0; top: 33%; display: flex; justify-content: space-evenly"><span style="background: #BED3EC; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Paz</span><span style="background: #BED3EC; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Barella</span><span style="background: #BED3EC; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Moreira</span><span style="background: #BED3EC; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Pulisic</span></div>
+<div style="position: absolute; left: 0; right: 0; top: 59%; display: flex; justify-content: space-evenly"><span style="background: #BADBBF; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Dimarco</span><span style="background: #BADBBF; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Bastoni</span><span style="background: #BADBBF; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Gabriel</span></div>
 <div style="position: absolute; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center"><span style="background: #EFD592; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 6px">Carnesecchi</span></div>
 </div>
 <div style="background: #FFFFFF; border: 1px solid #DCDCD6; border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
@@ -812,7 +827,7 @@ body{margin:0}
 <span style="font-size: 15px; color: #6E6E68; line-height: 1.4; border-top: 1px solid #E9E9E5; padding-top: 10px">Curiosità: l'anno scorso, proprio a dicembre, ha cambiato marcia.</span>
 </div>
 </div>
-<div style="flex: 1 1 min(460px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<div class="tx" style="flex: 1 1 min(460px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 26px">
 <span style="font-size: 14px; font-weight: 700; letter-spacing: 0.14em; color: #B9493A">OGNI GIORNATA</span>
 <h2 style="margin: 0; font-size: clamp(38px, 5vw, 68px); line-height: 0.98; font-weight: 900; letter-spacing: -0.04em; text-wrap: balance">Gli undici che fanno più punti.</h2>
 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; font-size: 20px; line-height: 1.35">
@@ -824,14 +839,14 @@ body{margin:0}
 </div>
 </section>
 
-<section id="lp-calcoli" style="background: #FFFFFF; border-top: 1px solid #DCDCD6; padding: 96px 4%">
+<section id="lp-calcoli" class="snap" style="background: #FFFFFF; border-top: 1px solid #DCDCD6; padding: 96px 4%">
 <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px">
-<div style="display: flex; flex-direction: column; gap: 14px; max-width: 760px">
+<div class="tx" style="display: flex; flex-direction: column; gap: 14px; max-width: 760px">
 <span style="font-size: 14px; font-weight: 700; letter-spacing: 0.14em; color: #B9493A">COME CALCOLIAMO</span>
 <h2 style="margin: 0; font-size: clamp(34px, 4.5vw, 60px); line-height: 1; font-weight: 900; letter-spacing: -0.04em; text-wrap: balance">Numeri veri. Niente magia.</h2>
 <p style="margin: 0; font-size: 20px; line-height: 1.45; color: #3D3D3A">Una sola fantamedia, la nostra. Ti diciamo come nasce.</p>
 </div>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px">
+<div class="gr" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px">
 <div style="background: #F2F2EF; border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 40px; font-weight: 900; letter-spacing: -0.03em">6,5</span><b style="font-size: 20px">Il voto</b><span style="font-size: 16px; line-height: 1.5; color: #3D3D3A">Ogni partita ha la sua pagella statistica. Chi gioca come la media del suo ruolo prende 6, chi fa meglio sale, chi fa peggio scende. Poi bonus e malus.</span></div>
 <div style="background: #F2F2EF; border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 40px; font-weight: 900; letter-spacing: -0.03em">2 stagioni</span><b style="font-size: 20px">La fantamedia attesa</b><span style="font-size: 16px; line-height: 1.5; color: #3D3D3A">Pesate per presenze. Con pochi dati, più vicina alla media del ruolo.</span></div>
 <div style="background: #F2F2EF; border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 40px; font-weight: 900; letter-spacing: -0.03em">172 cr</span><b style="font-size: 20px">Il tuo prezzo</b><span style="font-size: 16px; line-height: 1.5; color: #3D3D3A">Quanti punti aggiunge alla tua formazione, non a una squadra qualsiasi.</span></div>
@@ -840,10 +855,12 @@ body{margin:0}
 </div>
 </section>
 
-<section id="lp-prova" style="background: #B9493A; color: #FFFFFF; padding: 96px 4%">
-<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px">
-<h2 style="margin: 0; font-size: clamp(36px, 4.8vw, 64px); line-height: 0.98; font-weight: 900; letter-spacing: -0.04em; flex: 1 1 min(520px, 100%); text-wrap: balance">Gennaio è gratis. Provalo all'asta di riparazione.</h2>
-<a href="#" data-go="lega" style="text-decoration: none; background: #FFFFFF; color: #161616; font-weight: 800; font-size: 20px; padding: 20px 30px; border-radius: 10px">Iscriviti alla prova</a>
+<section id="lp-prova" class="snap" style="background: #F2F2EF; color: #161616; padding: 120px 4%; border-top: 1px solid #DCDCD6">
+<div class="tx" style="max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 28px">
+<span style="font-size: 14px; font-weight: 700; letter-spacing: 0.14em; color: #B9493A">ASTA DI RIPARAZIONE · GENNAIO</span>
+<h2 style="margin: 0; font-size: clamp(44px, 6vw, 84px); line-height: 0.95; font-weight: 900; letter-spacing: -0.045em; text-wrap: balance">Gennaio è gratis.<br><span style="color: #B9493A">Provalo all'asta di riparazione.</span></h2>
+<p style="margin: 0; font-size: 22px; line-height: 1.4; color: #3D3D3A">Imposti la lega in due minuti e sei pronto.</p>
+<a href="#" data-go="iscrizione" style="text-decoration: none; background: #B9493A; color: #FFFFFF; font-weight: 800; font-size: 20px; padding: 20px 32px; border-radius: 10px">Iscriviti alla prova</a>
 </div>
 </section>
 
@@ -851,6 +868,71 @@ body{margin:0}
 <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px">
 <span><b style="color: #161616">FANTA AstafacIle</b> · i numeri per decidere meglio. Il fiuto resta tuo.</span>
 <span>Dati di ogni partita di Serie A, aggiornati ogni giornata.</span>
+</div>
+</footer>
+
+</div>
+  </section>
+  <section id="tab-iscrizione" hidden>
+<div class="lp" style="min-height: 100vh; min-height: 100dvh; background: #F2F2EF; color: #161616; font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; display: flex; flex-direction: column">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #DCDCD6; padding: 14px 4%">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px">
+<a href="#" data-go="home" aria-label="Pagina iniziale" style="display: flex; flex-direction: column; line-height: 1; text-decoration: none">
+<span style="font-size: 10px; font-weight: 700; letter-spacing: 0.3em">FANTA</span>
+<span style="font-size: 26px; font-weight: 800; letter-spacing: -0.02em"><span style="color: #B9493A">A</span>stafac<span style="color: #B9493A">I</span>le</span>
+</a>
+<a href="#" data-go="home" style="margin-left: auto; text-decoration: none; font-size: 15px; font-weight: 500; color: #6E6E68">← Torna alla pagina iniziale</a>
+</div>
+</header>
+
+<div style="flex: 1; padding: 56px 4%; display: flex; align-items: center">
+<div style="max-width: 1200px; width: 100%; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 64px; align-items: center">
+
+<div style="flex: 1 1 min(480px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<span style="font-size: 14px; font-weight: 700; letter-spacing: 0.14em; color: #B9493A">ASTA DI RIPARAZIONE · GENNAIO</span>
+<h1 style="margin: 0; font-size: clamp(44px, 5.5vw, 76px); line-height: 0.95; font-weight: 900; letter-spacing: -0.045em; text-wrap: balance">Entra nella prova.<br><span style="color: #B9493A">Gennaio è gratis.</span></h1>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; font-size: 19px; line-height: 1.4">
+<li style="display: flex; gap: 12px"><b style="color: #B9493A">1</b><span><b>L'accesso all'asta di riparazione,</b> <span style="color: #4A4A46">con tutti i consigli e le probabilità di vincere.</span></span></li>
+<li style="display: flex; gap: 12px"><b style="color: #B9493A">2</b><span><b>Gli aggiornamenti,</b> <span style="color: #4A4A46">man mano che il tool cresce.</span></span></li>
+<li style="display: flex; gap: 12px"><b style="color: #B9493A">3</b><span><b>Un prezzo riservato</b> <span style="color: #4A4A46">sulla versione completa, quando sarà pronta.</span></span></li>
+</ul>
+</div>
+
+<div style="flex: 1 1 min(460px, 100%); min-width: 0">
+<form id="is-form" novalidate aria-label="Iscrizione alla prova" style="background: #FFFFFF; border: 1px solid #DCDCD6; border-radius: 16px; padding: clamp(22px, 3vw, 32px); display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="is-em" style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #6E6E68">LA TUA EMAIL</label>
+<input id="is-em" name="email" type="email" required autocomplete="email" placeholder="nome@esempio.it" style="font-family: inherit; font-size: 18px; padding: 14px 16px; border: 2px solid #161616; border-radius: 8px; background: #FFFFFF; color: #161616; min-width: 0">
+<span id="is-err" role="alert" hidden style="font-size: 14px; color: #B9493A; font-weight: 600">Scrivi un indirizzo email valido.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="is-nm" style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #6E6E68">NOME</label>
+<input id="is-nm" name="nome" type="text" autocomplete="given-name" style="font-family: inherit; font-size: 16px; padding: 12px 14px; border: 1px solid #DCDCD6; border-radius: 8px; background: #FFFFFF; color: #161616; min-width: 0">
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #E9E9E5; padding-top: 16px; font-size: 15px; line-height: 1.4">
+<span style="color: #3D3D3A">Iscrivendoti ricevi l'accesso alla prova e le mail sul servizio. <span style="color: #6E6E68; text-decoration: underline" title="In preparazione">Informativa privacy</span></span>
+<label style="display: flex; gap: 10px; align-items: flex-start; cursor: pointer; text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 400; color: #161616; margin: 0"><input id="is-nl" name="newsletter" type="checkbox" style="width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: #161616"><span>Mandatemi anche la newsletter e le offerte, come il prezzo riservato. <span style="color: #6E6E68">Facoltativo.</span></span></label>
+</div>
+<button type="submit" style="font-family: inherit; font-size: 19px; font-weight: 800; background: #B9493A; color: #FFFFFF; border: none; border-radius: 10px; padding: 18px; cursor: pointer">Iscrivimi alla prova</button>
+<span style="font-size: 13px; color: #6E6E68; text-align: center">Ti mandiamo una mail per confermare. Puoi cancellarti quando vuoi.</span>
+</form>
+<div id="is-sent" role="status" hidden style="background: #FFFFFF; border: 1px solid #DCDCD6; border-radius: 16px; padding: 40px clamp(22px, 3vw, 32px); display: flex; flex-direction: column; gap: 16px; align-items: flex-start">
+<span style="width: 48px; height: 48px; border-radius: 50%; background: #E1EFE5; color: #2E7550; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center">✓</span>
+<h2 style="margin: 0; font-size: 36px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.05">Controlla la mail.</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.45; color: #3D3D3A">Ti abbiamo scritto un link per confermare l'iscrizione. Se non lo trovi, guarda nello spam.</p>
+<p style="margin: 0; font-size: 18px; line-height: 1.45; color: #3D3D3A">Ti avvisiamo noi quando apre la prova di gennaio.</p>
+<p id="is-beta" style="margin: 0; font-size: 14px; line-height: 1.45; color: #6E6E68; background: #F2F2EF; border-radius: 8px; padding: 10px 12px">Versione di prova: l'invio delle mail non è ancora attivo. Intanto puoi già <a href="#" data-go="lega" style="color: #161616; font-weight: 700">entrare nell'app</a>.</p>
+<button type="button" id="is-back" style="font-family: inherit; font-size: 15px; font-weight: 600; background: none; border: none; padding: 0; color: #6E6E68; text-decoration: underline; cursor: pointer">Ho sbagliato indirizzo</button>
+</div>
+</div>
+
+</div>
+</div>
+
+<footer style="padding: 24px 4%; font-size: 14px; color: #6E6E68; border-top: 1px solid #DCDCD6">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px">
+<span><b style="color: #161616">FANTA AstafacIle</b> · i numeri per decidere meglio. Il fiuto resta tuo.</span>
 </div>
 </footer>
 
@@ -1873,15 +1955,28 @@ function bindSearch(input,listEl,onPick){
 
 /* ---------- Navigazione ---------- */
 function setTab(t){if(!document.getElementById('tab-'+t))t='home';state.tab=t;save();
-  document.querySelector('main').classList.toggle('asta',t==='asta');document.body.classList.toggle('home',t==='home');
-  ['home','lega','strategia','asta','stagione'].forEach(k=>{document.getElementById('tab-'+k).hidden=k!==t});
-  if(t!=='home')renderHeader();
+  document.querySelector('main').classList.toggle('asta',t==='asta');document.body.classList.toggle('home',t==='home'||t==='iscrizione');
+  ['home','iscrizione','lega','strategia','asta','stagione'].forEach(k=>{document.getElementById('tab-'+k).hidden=k!==t});
+  if(t!=='home'&&t!=='iscrizione')renderHeader();
+  if(t==='home'){const lx=document.querySelector('.lx');if(lx)lx.scrollTop=0}
+  if(t==='iscrizione')showSignup(false);
   if(t==='lega')renderLega();if(t==='strategia')renderStrategia();if(t==='asta')renderAsta();if(t==='stagione')renderStagione();
   if(t!=='asta')fitAsta();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();setTab(b.dataset.go)}));
+/* Landing: i link interni scorrono dentro la pagina senza cambiare l'indirizzo */
+document.querySelectorAll('.lx a[href^="#lp-"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:'smooth',block:'start'})}));
+/* Iscrizione alla prova. SIGNUP_URL va collegato al servizio mail scelto (Brevo, MailerLite o Cloudflare): finché è vuoto non parte nessuna mail. */
+const SIGNUP_URL='';
+function showSignup(sent){document.getElementById('is-form').hidden=sent;document.getElementById('is-sent').hidden=!sent;document.getElementById('is-beta').hidden=!!SIGNUP_URL}
+document.getElementById('is-form').addEventListener('submit',async e=>{e.preventDefault();
+  const em=document.getElementById('is-em'),err=document.getElementById('is-err'),ok=em.value.trim()&&em.checkValidity();
+  err.hidden=!!ok;em.setAttribute('aria-invalid',ok?'false':'true');if(!ok){em.focus();return}
+  if(SIGNUP_URL){try{await fetch(SIGNUP_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em.value.trim(),nome:document.getElementById('is-nm').value.trim(),newsletter:document.getElementById('is-nl').checked})})}catch(x){}}
+  showSignup(true)});
+document.getElementById('is-back').addEventListener('click',()=>{showSignup(false);document.getElementById('is-em').focus()});
 function getPath(path){return path.split('.').reduce((o,k)=>o?.[k],state)}
 function setPath(path,val){const ks=path.split('.'),last=ks.pop();ks.reduce((o,k)=>o[k],state)[last]=val}
 
@@ -2572,6 +2667,5 @@ setTab(state.tab||'home');
   for(const f of ['giocatori.csv','dati/giocatori.csv']){try{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)continue;
     const ds=buildDataset(await r.text(),f);if(ds.players.length){useDataset(ds);setTab(state.tab||'home');return}}catch(e){}}})();
 </script>
-
 </body>
 </html>

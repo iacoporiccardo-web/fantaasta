@@ -177,3 +177,10 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Chi compra solo la stagione (senza asta) deve poter caricare la propria rosa e quelle della lega: stesso import delle rose esportate dai siti (oggi è solo in Lega → asta di riparazione).
 - Simulare un'asta completa: servono esportazioni vere di una lega (rose in Excel da Leghe Fantacalcio / Fantacalcio Online) chieste a un amico; nel frattempo una lega finta generata da noi per i test.
 - Pagina di iscrizione (chiesta il 4/12): il pulsante "Iscriviti alla prova" della landing porta a una pagina dove le persone lasciano la mail. Usi: aggiornamenti, newsletter, accesso alla versione finale a prezzo calmierato, rinnovi. Serve: consenso separato per la newsletter (GDPR), informativa privacy, doppia conferma via mail; servizio email (es. Brevo/MailerLite, piano gratuito) o raccolta su Cloudflare (Pages Functions + D1).
+
+## v2.1 (4/12): landing a schermate e pagina di iscrizione
+- Iacopo ha scelto la landing "a schermate" (bozza LandingSlide): ogni sezione occupa uno schermo, scroll-snap e dissolvenze (animation-timeline: view(), solo dove supportato e senza "riduci movimento"). Sotto i 900px niente aggancio rigido e header non fisso.
+- Hero con i 3 passi in una striscia; radar dei gregari sugli attaccanti (S. Esposito, Laurienté, Davis); chiusura chiara e centrata "Gennaio è gratis. Provalo all'asta di riparazione."
+- Pulsanti: "Provalo gratis" (header) entra nell'app (La mia lega), per la prova con gli amici; "Prova l'asta di gennaio" scorre alla chiusura; "Iscriviti alla prova" apre la pagina di iscrizione (tab `iscrizione`).
+- Iscrizione: email obbligatoria, nome libero (senza "facoltativo", deciso da Iacopo), niente campo squadre (tolto da Iacopo). Una riga informativa per le mail di servizio (niente spunta pre-selezionata, GDPR) + spunta libera per newsletter/offerte. Dopo l'invio: "Controlla la mail."
+- Da collegare: costante `SIGNUP_URL` (vuota = nessuna mail parte e compare la nota "Versione di prova"); informativa privacy (ora solo testo, senza link).
