@@ -184,3 +184,12 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Pulsanti: "Provalo gratis" (header) entra nell'app (La mia lega), per la prova con gli amici; "Prova l'asta di gennaio" scorre alla chiusura; "Iscriviti alla prova" apre la pagina di iscrizione (tab `iscrizione`).
 - Iscrizione: email obbligatoria, nome libero (senza "facoltativo", deciso da Iacopo), niente campo squadre (tolto da Iacopo). Una riga informativa per le mail di servizio (niente spunta pre-selezionata, GDPR) + spunta libera per newsletter/offerte. Dopo l'invio: "Controlla la mail."
 - Da collegare: costante `SIGNUP_URL` (vuota = nessuna mail parte e compare la nota "Versione di prova"); informativa privacy (ora solo testo, senza link).
+
+## v2.2 (4/12 sera): importazione delle leghe Fantacalcio (asta di riparazione)
+- Provata con la lega vera di un amico di Iacopo (Mantra, 500 crediti, rose senza limite, 8 squadre). I file dell'amico NON vanno nel repository.
+- File riconosciuti, anche caricati insieme: listone "Quotazioni_Fantacalcio_*.xlsx" (Id, R, RM, Nome, Squadra, Qt.A M…; foglio Ceduti), rose CSV (blocchi "squadra,codice,costo" separati da "$,$,$"), rose XLSX (una colonna per squadra, "costo", "totale", asterisco = uscito dalla Serie A), Lista calciatori di "Leghe x FantaAsta" (= svincolati, include anche i ceduti).
+- Con il listone l'abbinamento è per codice Fantacalcio. I nostri giocatori si abbinano al listone per nome, iniziali, club e ruolo (fallback senza ruolo: Fantacalcio mette Politano/Bernardeschi a centrocampo). Ruolo, club e ruoli Mantra li prendiamo da Fantacalcio. Chi manca nei nostri dati (44, quasi tutti terzi portieri) viene aggiunto con i dati di Fantacalcio.
+- Asta di riparazione: all'asta vanno solo gli svincolati (listone meno rose, ceduti esclusi): 313 nella lega di prova. Crediti = budget − spesa (anche negativi: "deve svincolare").
+- Svincoli: in La mia lega, per ogni squadra, "Svincoli" → si toccano i giocatori; tornano all'asta e la squadra recupera la quotazione Mantra attuale (regola della lega dell'amico).
+- Prezzi in riparazione: l'inflazione conta un acquisto ogni ~6 crediti (non tutti i posti liberi, che con rose illimitate sarebbero infiniti) e può scendere sotto 0,4. Varela da ~140 a ~10 con ~80 crediti in tutta la lega.
+- Da fare: mettere il codice Fantacalcio dentro giocatori.csv, così basta caricare le rose senza listone.

@@ -342,6 +342,11 @@ tr:last-child td{border-bottom:0}
 .xteam{gap:4px}
 .ripgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
 .ripcard{border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.riprel summary{cursor:pointer;font-size:.88rem;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}.riprel summary .neg{color:var(--bad);font-weight:700}
+.relchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.relchips button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:4px 7px;font:500 .8rem var(--f-body);color:var(--ink);cursor:pointer}
+.relchips button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink);text-decoration:line-through}
+.relchips button .chip{font-size:.65rem;padding:1px 4px}
 .ripcard textarea{font:400 .9rem var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px;resize:vertical;width:100%}
 .style{font-size:.95rem}
 .tag.real{background:var(--ok-bg);color:var(--ok)}
@@ -981,8 +986,8 @@ body{margin:0}
     <div class="panel" id="rip-panel" hidden>
       <h3>Rose attuali · asta di riparazione</h3>
       <div class="ripimport">
-        <div class="callrow"><label class="btn sm" for="ripfile" style="text-transform:none;letter-spacing:0;color:var(--accent-ink)">Carica il file delle rose</label><input id="ripfile" type="file" accept=".xlsx,.xls,.csv,.txt" hidden>
-          <span class="small muted">Excel o CSV esportato dalla tua lega. Leghe Fantacalcio: pagina delle rose → Scarica. Fantacalcio Online: In rosa → esporta tutte le rose.</span></div>
+        <div class="callrow"><label class="btn sm" for="ripfile" style="text-transform:none;letter-spacing:0;color:var(--accent-ink)">Carica il file delle rose</label><input id="ripfile" type="file" accept=".xlsx,.xls,.csv,.txt" multiple hidden>
+          <span class="small muted">Excel o CSV esportato dalla tua lega, anche più file insieme. Leghe Fantacalcio: Esporta XLSX (le rose) e, da "Leghe x FantaAsta", la Lista calciatori (gli svincolati). Fantacalcio Online: In rosa → esporta tutte le rose.</span></div>
         <div id="ripimport"></div>
       </div>
       <p class="hint">Oppure, per ogni squadra, incolla i giocatori che restano in rosa (uno per riga: numeri e ruoli accanto al nome vengono ignorati) e scrivi i crediti disponibili per la riparazione, già contati gli svincoli.</p>
@@ -1209,7 +1214,28 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 /* ---------- Regole della lega ---------- */
 const isMantra=()=>state.config.modalita==='mantra';
 let PLAYERS=SAMPLE;
-function all(){return PLAYERS.concat(state.custom)}
+/* Leghe Fantacalcio, asta di riparazione. Con il listone (Quotazioni) e le rose esportate, i giocatori si abbinano per codice
+   Fantacalcio. All'asta vanno solo gli svincolati: chi è nel listone e non è in nessuna rosa (o chi è nella lista svincolati).
+   Club, ruoli Mantra e quotazione Mantra (il valore che si recupera svincolando) vengono da Fantacalcio. */
+let _fcAll=null,_fcBaseL=null,_fcFor=null,_fcKey='',_fcMatch=null,_fcByFid=null;
+function fcData(){const F=state.config.rip.fc;return F&&F.players&&Object.keys(F.players).length?F:null}
+function fcBase(){fcBuild();return _fcBaseL}
+function fcByFid(fid){fcBuild();return _fcByFid?_fcByFid.get(+fid):null}
+function fcBuild(){
+  const F=isRip()&&fcData(),key=F?String(F.at):'';if(_fcFor===PLAYERS&&_fcAll&&_fcKey===key)return;_fcFor=PLAYERS;_fcKey=key;
+  if(!F){_fcBaseL=PLAYERS;_fcAll=PLAYERS;_fcMatch=null;_fcByFid=null;return}
+  const X=Object.values(F.players).filter(x=>!x.ced),M=fcMatchList(X,PLAYERS),ov=new Map(),add=[];_fcByFid=new Map();
+  const seasons=[...new Set(PLAYERS.flatMap(p=>(p.hist||[]).map(h=>h.stag)))].sort(),cur=seasons[seasons.length-1]||'';
+  let lg=1;PLAYERS.forEach(p=>(p.hist||[]).forEach(h=>{if(h.stag===cur)lg=Math.max(lg,h.lg||h.pres||1)}));
+  X.forEach((x,i)=>{const p=M[i];let q;if(p){q={...p,team:x.club,role:x.role||p.role,mantra:x.mr.length?x.mr:p.mantra,fcId:x.fid,fcQt:x.qt};ov.set(p.id,q)}else{q=fcPlayer(x,cur,lg);add.push(q)}_fcByFid.set(x.fid,q)});
+  _fcBaseL=PLAYERS.map(p=>ov.get(p.id)||p).concat(add);
+  const ros=new Set();(state.config.rip.teams||[]).forEach(t=>(t&&t.ids||[]).forEach(id=>ros.add(id)));
+  const free=F.free&&F.free.length?new Set(F.free.map(Number)):null;
+  /* l'universo della lega: gli svincolati più chi è in rosa */
+  _fcAll=_fcBaseL.filter(p=>ros.has(p.id)||(p.fcId!==undefined&&(!free||free.has(p.fcId))));
+  _fcMatch={n:X.length,matched:ov.size,added:add.map(p=>p.name)};
+}
+function all(){fcBuild();return _fcAll.concat(state.custom)}
 let _map=null,_mapN=-1;
 function getP(id){if(!_map||_mapN!==state.custom.length){_map=new Map(all().map(p=>[p.id,p]));_mapN=state.custom.length}return _map.get(id)}
 function n(){return Math.max(2,Math.min(14,Number(state.config.partecipanti)||8))}
@@ -1218,12 +1244,15 @@ const isRip=()=>state.config.fase==='riparazione';
 /* Riparazione: i giocatori già in rosa contano come posseduti (prezzo 0 in questa asta) e i crediti di partenza sono quelli rimasti a ciascuno */
 function ripTeam(i){const t=state.config.rip.teams;return t[i]||{text:'',credits:'',ids:[],miss:[]}}
 let _pre=null,_preKey='';
-function preMap(){const k=isRip()?JSON.stringify(state.config.rip.teams.map(t=>t&&t.ids)):'';if(_pre&&_preKey===k)return _pre;const M=new Map();if(isRip())teams().forEach((nm,i)=>(ripTeam(i).ids||[]).forEach(id=>M.set(id,{pid:id,team:i,price:0,pre:true})));_pre=M;_preKey=k;return M}
+function preMap(){const k=isRip()?JSON.stringify(state.config.rip.teams.map(t=>t&&[t.ids,t.rel])):'';if(_pre&&_preKey===k)return _pre;const M=new Map();if(isRip())teams().forEach((nm,i)=>{const R=relSet(i);(ripTeam(i).ids||[]).forEach(id=>{if(!R.has(id))M.set(id,{pid:id,team:i,price:0,pre:true})})});_pre=M;_preKey=k;return M}
+/* Svincoli prima della riparazione: il giocatore torna all'asta e la squadra recupera la sua quotazione Mantra di Fantacalcio */
+function relSet(i){return new Set(ripTeam(i).rel||[])}
+function relValue(i){const t=ripTeam(i),q=t.qt||{};return (t.rel||[]).reduce((s,id)=>s+(Number(q[id])||0),0)}
 function ripExtra(i){return Math.round(Number(state.config.rip.extraAll)||0)+Math.round(Number(ripTeam(i).extra)||0)}
 function hasCredits(i){const t=ripTeam(i);return (t.credits!==''&&t.credits!=null)||ripExtra(i)>0}
-function baseCredits(i){return isRip()?Math.max(0,Math.round(Number(ripTeam(i).credits)||0)+ripExtra(i)):state.config.budget}
+function baseCredits(i){return isRip()?Math.max(0,Math.round(Number(ripTeam(i).credits)||0)+ripExtra(i)+relValue(i)):state.config.budget}
 function saleOf(id){return state.sales.find(s=>s.pid===id)||preMap().get(id)}
-function roster(i){const pre=isRip()?(ripTeam(i).ids||[]).map(id=>({p:getP(id),price:0,pre:true})):[];return pre.concat(state.sales.filter(s=>s.team===i).map(s=>({p:getP(s.pid),price:s.price}))).filter(x=>x.p)}
+function roster(i){const R=isRip()?relSet(i):null,pre=isRip()?(ripTeam(i).ids||[]).filter(id=>!R.has(id)).map(id=>({p:getP(id),price:0,pre:true})):[];return pre.concat(state.sales.filter(s=>s.team===i).map(s=>({p:getP(s.pid),price:s.price}))).filter(x=>x.p)}
 function credits(i){return baseCredits(i)-roster(i).reduce((s,x)=>s+x.price,0)}
 function count(i,r){return roster(i).filter(x=>x.p.role===r).length}
 function sumRosa(){return ROLES.reduce((s,r)=>s+(Number(state.config.rosa[r])||0),0)}
@@ -1339,10 +1368,12 @@ let _infl=null,_inflKey='';
 function inflation(){
   const key=_modelKey+'|'+state.sales.length+'|'+(state.sales.length?state.sales[state.sales.length-1].t:0)+'|'+n();
   model();if(_infl!==null&&_inflKey===key)return _infl;
-  let money=0,slots=0;teams().forEach((nm,i)=>{money+=Math.max(0,credits(i)-slotsLeft(i));slots+=slotsLeft(i)});
+  /* All'asta di riparazione i crediti sono pochi e le rose possono non avere limite: ognuno compra quanto i crediti permettono
+     (circa un giocatore ogni 6 crediti), non tutti i posti liberi. */
+  let money=0,slots=0;teams().forEach((nm,i)=>{const c=credits(i),sl=isRip()?(c>0?Math.max(0,Math.min(capacity()-roster(i).length,Math.max(1,Math.round(c/6)))):0):slotsLeft(i);money+=Math.max(0,c-sl);slots+=sl});
   const rest=all().filter(q=>!saleOf(q.id)).map(val).sort((x,y)=>y-x).slice(0,slots);
   const V=rest.reduce((t,x)=>t+(x-1),0);
-  _infl=V>0?Math.min(2.5,Math.max(.4,money/V)):1;_inflKey=key;return _infl;
+  _infl=V>0?Math.min(2.5,Math.max(isRip()?.005:.4,money/V)):1;_inflKey=key;return _infl;
 }
 
 /* Slot suggerito: posizione nella classifica del ruolo divisa per il numero di partecipanti */
@@ -1859,7 +1890,7 @@ function buildDataset(text,fileName){
   const withAdv=players.filter(p=>Object.keys(p.hist[p.hist.length-1].adv).length).length;
   return{name:fileName||'file',players,seasons,errs,ignored,withAdv,hasQuot:players.some(p=>p.v>1)};
 }
-function resetCaches(){if(typeof _lim!=='undefined')_lim.clear();_ssMap=null;_pre=null;_roleMean=null;_adv=null;_model=null;_modelKey='';_map=null;_mapN=-1;_infl=null;_inflKey='';_pt=null;_ptKey='';_win.clear()}
+function resetCaches(){_fcAll=null;_fcFor=null;if(typeof _lim!=='undefined')_lim.clear();_ssMap=null;_pre=null;_roleMean=null;_adv=null;_model=null;_modelKey='';_map=null;_mapN=-1;_infl=null;_inflKey='';_pt=null;_ptKey='';_win.clear()}
 function useDataset(ds){DATASET=ds;PLAYERS=ds?ds.players:SAMPLE;resetCaches()}
 function loadDataset(){try{const t=localStorage.getItem(DKEY);if(t){const o=JSON.parse(t);useDataset(buildDataset(o.text,o.name))}}catch(e){}}
 function saveDataset(text,name){try{if(text)localStorage.setItem(DKEY,JSON.stringify({text,name}));else localStorage.removeItem(DKEY)}catch(e){}}
@@ -2002,10 +2033,15 @@ function renderLega(){
     if(document.activeElement&&g.contains(document.activeElement)){/* non ridisegnare mentre si scrive */}
     else g.innerHTML=teams().map((nm,i)=>{const t=ripTeam(i);return `<div class="ripcard"><div class="callhead"><b>${esc(nm)}</b><span class="small muted" id="ripst-${i}">${ripStatus(i)}</span></div>
       <textarea id="ript-${i}" data-rip="${i}" rows="5" placeholder="Svilar&#10;Dimarco&#10;Barella&#10;…">${esc(t.text||'')}</textarea>
-      <div class="field" style="flex-direction:row;align-items:center;gap:8px"><label for="ripc-${i}">Crediti disponibili</label><input id="ripc-${i}" data-ripc="${i}" type="number" min="0" value="${esc(t.credits??'')}" style="width:100px"></div></div>`}).join('')}
+      <div class="field" style="flex-direction:row;align-items:center;gap:8px"><label for="ripc-${i}">${t.spent!==undefined?`Crediti (${state.config.budget} − ${t.spent} spesi)`:'Crediti disponibili'}</label><input id="ripc-${i}" data-ripc="${i}" type="number" value="${esc(t.credits??'')}" style="width:100px"></div>${relBox(i)}</div>`}).join('')}
   const tm=teams();
   document.getElementById('names').innerHTML=tm.map((nm,i)=>`<div class="field"><label for="nm-${i}">${i===0?'Tu':'Fantallenatore '+(i+1)}</label><input id="nm-${i}" data-name="${i}" value="${esc(nm)}"></div>`).join('');
 }
+function relBox(i){const t=ripTeam(i),q=t.qt||{};let ids=(t.ids||[]).filter(id=>q[id]);if(!ids.length)return '';const R=relSet(i),v=relValue(i),c=Math.round(Number(t.credits)||0);
+  const byId=new Map(fcBase().map(p=>[p.id,p]));ids=ids.filter(id=>byId.has(id)).sort((a,b)=>ROLES.indexOf(byId.get(a).role)-ROLES.indexOf(byId.get(b).role)||q[b]-q[a]);
+  return `<details class="riprel"${ui.relOpen&&ui.relOpen.has(i)?' open':''} data-relbox="${i}"><summary><b>Svincoli</b> ${R.size?`${R.size} · +${v} cr`:'nessuno'} <span class="${c+v+ripExtra(i)<0?'neg':''}">→ ${c+v+ripExtra(i)} cr per l'asta</span></summary>
+    <p class="small muted">Tocca chi svincoli: torna all'asta e recuperi la sua quotazione Mantra.</p>
+    <div class="relchips">${ids.map(id=>{const p=byId.get(id);return p?`<button type="button" data-rel="${i}" data-id="${esc(id)}" aria-pressed="${R.has(id)}"><span class="chip ${p.role}">${p.role}</span>${esc(shortName?shortName(p.name):p.name)} <b>${q[id]}</b></button>`:''}).join('')}</div></details>`}
 function ripStatus(i){const t=ripTeam(i),ok=(t.ids||[]).length,miss=t.miss||[];return `${ok} riconosciuti${miss.length?` · non trovati: ${miss.slice(0,4).map(esc).join(', ')}${miss.length>4?'…':''}`:''}`}
 /* Riconosce i nomi incollati: toglie numeri, ruoli e simboli, prende il primo risultato della ricerca */
 function parseRoster(text){const ids=[],miss=[];String(text).split(/[\n;,]+/).map(l=>l.replace(/\b(P|D|C|A|Por|Dc|Dd|Ds|E|M|T|W|Pc)\b/g,' ').replace(/[0-9€()\[\]\-–•*.:|\/]+/g,' ').replace(/\s+/g,' ').trim()).filter(l=>l.length>=2).forEach(l=>{const r=matchName(l);if(r&&!ids.includes(r.id))ids.push(r.id);else if(!r)miss.push(l)});return{ids,miss}}
@@ -2066,20 +2102,87 @@ async function readRosterFile(f){
   const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
   return wb.SheetNames.map(n=>({sheet:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''})}));
 }
+/* ---------- Export delle leghe Fantacalcio ----------
+   Listone (Quotazioni_Fantacalcio_*.xlsx): fogli Tutti/…/Ceduti, intestazione Id, R, RM, Nome, Squadra, Qt.A, Qt.I, Diff., Qt.A M, Qt.I M, Diff.M, FVM, FVM M.
+   Lista calciatori ("Leghe x FantaAsta"): uno per riga, senza intestazione: id, nome, nome, ruolo, ruoli Mantra, Qt.A, Qt.I, Qt.A M, Qt.I M,
+   squadra, FVM, FVM M, -, -, -, immagine, ?, media voto, fantamedia, presenze, età. Comprende anche i ceduti.
+   Rose CSV: blocchi "fantasquadra, codice, costo" separati da "$,$,$". Rose XLSX: una colonna per fantasquadra, "Squadra | costo", in fondo "totale";
+   l'asterisco segna chi è uscito dalla Serie A. */
+const FC_MR={POR:'Por',DC:'Dc',DD:'Dd',DS:'Ds',B:'B',E:'E',M:'M',C:'C',T:'T',W:'W',A:'A',PC:'Pc'};
+const FC_FM={P:4.6,D:5.6,C:5.7,A:5.8};
+const fcMr=t=>String(t||'').split(/[;\/,\s]+/).map(x=>FC_MR[x.trim().toUpperCase()]).filter(Boolean);
+const fcRow=r=>r.length>=20&&/^\d+$/.test(String(r[0]).trim())&&/^[PDCA]$/.test(String(r[3]).trim());
+function isFcList(rows){const R=rows.filter(r=>r.some(c=>String(c).trim()));return R.length>=20&&R.slice(0,10).filter(fcRow).length>=8}
+function parseFcList(rows){return rows.filter(fcRow).map(r=>({fid:+r[0],name:String(r[1]).trim(),role:String(r[3]).trim(),mr:fcMr(r[4]),club:String(r[9]).trim(),qt:num(r[7])||num(r[5])||1,mv:num(r[17])||0,fm:num(r[18])||0,pv:num(r[19])||0}))}
+function parseFcListone(grids){const out=[];
+  grids.forEach(({rows,sheet})=>{const R=rows.map(r=>r.map(c=>String(c??'').trim()));const hr=R.slice(0,5).findIndex(r=>r[0]==='Id'&&r.includes('RM')&&r.includes('Nome'));if(hr<0)return;
+    const H=R[hr],ix=k=>H.indexOf(k),ced=/cedut/i.test(sheet+' '+R.slice(0,hr).flat().join(' '));
+    R.slice(hr+1).forEach(r=>{if(!/^\d+$/.test(r[0]||''))return;out.push({fid:+r[0],name:r[ix('Nome')],role:r[ix('R')],mr:fcMr(r[ix('RM')]),club:r[ix('Squadra')],qt:num(r[ix('Qt.A M')])||num(r[ix('Qt.A')])||1,ced:ced?1:0})})});
+  return out}
+function fcPlayer(x,cur,lg){const pres=x.pv||0,fm=pres&&x.fm?x.fm:FC_FM[x.role];
+  return{id:'fc-'+x.fid,fcId:x.fid,fcQt:x.qt,name:x.name,team:x.club,role:x.role,mantra:x.mr.length?x.mr:[''],v:x.qt,fm,tit:Math.round(Math.min(100,pres/Math.max(1,lg)*100)),rig:false,giud:'',fc:true,
+    hist:[{stag:cur,team:x.club,pres,fm,mv:x.mv||undefined,lg,gp:lg,adv:{}}]}}
+/* Abbina un nome alla Fantacalcio ("Martinez L.", "Esposito F.P.", "Thuram") ai nostri giocatori: le iniziali devono tornare,
+   a parità conta il club, un nome senza iniziale va al più quotato (come fa Fantacalcio). */
+const FC_TR={'ø':'o','Ø':'o','ı':'i','ł':'l','Ł':'l','đ':'d','Đ':'d','æ':'ae','ß':'ss','œ':'oe','þ':'th'};
+const fsq=t=>squash(String(t||'').replace(/[øØıłŁđĐæßœþ]/g,c=>FC_TR[c]));
+function fcFind(nm,club,role,L,used,loose){
+  const q=fsq(nm);if(!q)return null;const w=q.split(' '),long=w.filter(x=>x.length>=3),ini=w.filter(x=>x.length<3);
+  const iniOk=rest=>!ini.length||!rest.length||ini.some(i=>rest.some(x=>x[0]===i[0]));
+  let c=L.filter(p=>!used.has(p.id)&&fsq(p.name)===q);
+  if(!c.length&&long.length)c=L.filter(p=>{if(used.has(p.id))return false;const pw=fsq(p.name).split(' ');if(!long.every(x=>pw.includes(x)))return false;return iniOk(pw.filter(x=>!long.includes(x)))});
+  /* ultima prova, solo nello stesso club e con lo stesso ruolo: basta una parola lunga del cognome ("Zambo Anguissa" e "Frank Anguissa") */
+  if(!c.length&&loose&&role)c=L.filter(p=>{if(used.has(p.id)||p.role!==role)return false;const pw=fsq(p.name).split(' ');return long.some(x=>x.length>=5&&pw.includes(x))&&iniOk(pw.filter(x=>!long.includes(x)))});
+  if(role)c=c.filter(p=>p.role===role);
+  if(c.length>1&&club){const sc=c.filter(p=>fsq(p.team)===fsq(club));if(sc.length)c=sc}
+  if(c.length>1&&!ini.length)return c.slice().sort((a,b)=>(b.v||0)-(a.v||0))[0];
+  return c.length===1?c[0]:null}
+function fcMatchList(list,L){const used=new Set(),out=[],byClub=new Map();L.forEach(p=>{const k=squash(p.team);if(!byClub.has(k))byClub.set(k,[]);byClub.get(k).push(p)});
+  /* prima nomi con iniziale nello stesso club, poi gli altri nello stesso club, infine ovunque (chi ha cambiato squadra) */
+  const pass=(ok,anyClub,noRole)=>list.forEach((x,i)=>{if(out[i]||!ok(x))return;const p=fcFind(x.name,x.club,noRole?null:x.role,anyClub?L:(byClub.get(squash(x.club))||[]),used);if(p){used.add(p.id);out[i]=p}});
+  /* il ruolo può non coincidere: Fantacalcio mette Politano a centrocampo, i nostri dati in attacco */
+  pass(x=>/\./.test(x.name),false);pass(()=>true,false);pass(()=>true,false,true);pass(()=>true,true);
+  list.forEach((x,i)=>{if(out[i])return;const p=fcFind(x.name,x.club,x.role,byClub.get(squash(x.club))||[],used,true);if(p){used.add(p.id);out[i]=p}});
+  return out}
+function parseFcRoseCsv(rows){if(String(rows[0]&&rows[0][0]).trim()!=='$')return null;const T=new Map();
+  rows.forEach(r=>{if(r.length<3||String(r[0]).trim()==='$'||!/^\d+$/.test(String(r[1]).trim()))return;const k=String(r[0]).trim();if(!T.has(k))T.set(k,{name:k,players:[]});T.get(k).players.push({fid:+r[1],cost:num(r[2])||0})});
+  return [...T.values()].map(t=>({...t,spent:t.players.reduce((a,x)=>a+x.cost,0)}))}
+function parseFcRose(grids){
+  for(const {rows} of grids){const R=rows.map(r=>r.map(c=>String(c??'').trim()));
+    const hr=R.slice(0,6).findIndex(r=>r.some((c,k)=>c&&/^costo$/i.test(r[k+1]||'')));if(hr<0)continue;
+    const T=[];R[hr].forEach((name,c)=>{if(!name||!/^costo$/i.test(R[hr][c+1]||''))return;const pl=[];let spent=null;
+      for(let r=hr+1;r<R.length;r++){const t=(R[r]||[])[c];if(!t)continue;if(/^totale$/i.test(t)){spent=numIn(R[r][c+1]||'');break}
+        pl.push({name:t.replace(/\s*\*+\s*$/,'').trim(),out:/\*\s*$/.test(t),cost:numIn(R[r][c+1]||'')||0})}
+      if(pl.length)T.push({name,players:pl,spent:spent??pl.reduce((a,x)=>a+x.cost,0)})});
+    if(T.length)return T}
+  return null}
+/* Da rose Fantacalcio a squadre dell'app. Crediti = budget di partenza meno la spesa; chi è uscito dalla Serie A si toglie. */
+function fcRoseTeams(T){
+  const B=Math.round(Number(state.config.budget)||500),F=fcData(),base=fcBase(),used=new Set();
+  const byName=new Map();if(F)Object.values(F.players).forEach(x=>byName.set(squash(x.name),x));
+  const L=base.filter(p=>!(F&&F.free&&p.fcId!==undefined&&F.free.includes(p.fcId)));
+  return T.map(t=>{const ids=[],miss=[],out=[],qt={};
+    t.players.forEach(x=>{let rec=x.fid!==undefined&&F?F.players[x.fid]:null;if(!rec&&x.name&&F)rec=byName.get(squash(x.name))||null;
+      const nm=rec?rec.name:(x.name||('#'+x.fid));if(x.out||(rec&&rec.ced)){out.push(nm);return}
+      let p=rec?fcByFid(rec.fid):null;if(!p&&x.name)p=fcFind(x.name,null,null,L,used);
+      if(p&&!used.has(p.id)){used.add(p.id);ids.push(p.id);if(p.fcQt)qt[p.id]=p.fcQt}else miss.push(nm)});
+    return{name:t.name,ids,miss,out,qt,spent:t.spent,credits:B-t.spent,n:t.players.length}})}
 ui.ripImport=null;
 function renderRipImport(){
   const el=document.getElementById('ripimport');if(!el)return;const T=ui.ripImport;
   if(!T){el.innerHTML='';return}
   if(T.error){el.innerHTML=`<p class="err">${esc(T.error)}</p>`;return}
-  el.innerHTML=`<div class="impbox"><p><b>Trovate ${T.teams.length} squadre</b> e ${T.teams.reduce((s,t)=>s+t.ids.length,0)} giocatori riconosciuti.</p>
-    <ul class="implist">${T.teams.map(t=>`<li><b>${esc(t.name)}</b>: ${t.ids.length} giocatori${t.credits!==''&&t.credits!==null?` · ${t.credits} crediti`:' · crediti da inserire'}</li>`).join('')}</ul>
+  if(!T.teams){el.innerHTML=`<div class="impbox"><p>${T.info}</p></div>`;return}
+  el.innerHTML=`<div class="impbox">${T.info?`<p>${T.info}</p>`:''}<p><b>Trovate ${T.teams.length} squadre</b> e ${T.teams.reduce((s,t)=>s+t.ids.length,0)} giocatori riconosciuti.</p>
+    <ul class="implist">${T.teams.map(t=>`<li><b>${esc(t.name)}</b>: ${t.ids.length} giocatori${t.spent!==undefined?` · spesi ${t.spent} · <b>${t.credits<0?`${t.credits} crediti: deve svincolare`:`${t.credits} crediti`}</b>`:t.credits!==''&&t.credits!==null?` · ${t.credits} crediti`:' · crediti da inserire'}${t.miss.length?` · <span style="color:var(--bad)">non trovati: ${t.miss.map(esc).join(', ')}</span>`:''}${t.out&&t.out.length?` · fuori dalla Serie A: ${t.out.map(esc).join(', ')}`:''}</li>`).join('')}</ul>
     <div class="callrow"><label for="ripmine">Quale squadra è la tua?</label><select id="ripmine" style="width:auto">${T.teams.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join('')}</select>
       <button type="button" class="btn sm" id="ripapply">Usa queste rose</button></div></div>`;
 }
 function applyRipImport(mine){
   const T=ui.ripImport.teams.slice(),me=T.splice(mine,1)[0],ordered=[me,...T];
   state.config.partecipanti=ordered.length;state.config.nomi=ordered.map(t=>t.name);
-  state.config.rip.teams=ordered.map(t=>({text:t.ids.map(id=>getP(id).name).join('\n'),credits:t.credits??'',ids:t.ids,miss:t.miss.slice(0,20)}));
+  const byId=new Map(fcBase().map(p=>[p.id,p]));
+  state.config.rip.teams=ordered.map(t=>({text:t.ids.map(id=>(byId.get(id)||{name:id}).name).join('\n'),credits:t.credits??'',ids:t.ids,miss:t.miss.slice(0,20),qt:t.qt||{},spent:t.spent}));
   state.sales=[];ui.ripImport=null;save();resetCaches();renderLega();
 }
 const lega=document.getElementById('tab-lega');
@@ -2098,17 +2201,32 @@ lega.addEventListener('input',e=>{
   const tm=teams();tm[+i]=e.target.value||('Avversario '+(+i+1));state.config.nomi=tm;save();
 });
 lega.addEventListener('change',async e=>{
-  if(e.target.id==='ripfile'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';
-    try{const teams=parseRosterGrids(await readRosterFile(f));if(!teams.length)throw new Error('Nel file non ho riconosciuto nessuna rosa. Prova a salvarlo come CSV con le colonne Fantasquadra e Calciatore.');ui.ripImport={teams}}
-    catch(x){ui.ripImport={error:'File non letto: '+x.message}}
+  if(e.target.id==='ripfile'&&e.target.files.length){const files=[...e.target.files];e.target.value='';const info=[],errs=[];let rose=null,roseCsv=null;
+    for(const f of files){let grids;try{grids=await readRosterFile(f)}catch(x){errs.push('File '+f.name+' non letto: '+x.message);continue}
+      const F=state.config.rip.fc||(state.config.rip.fc={players:{},free:null,at:0});F.players=F.players||{};
+      const lst=parseFcListone(grids);
+      if(lst.length){lst.forEach(x=>{F.players[x.fid]={...(F.players[x.fid]||{}),...x}});F.at=Date.now();{const u=new Map(lst.map(x=>[x.fid,x]));info.push(`Listone Fantacalcio: ${[...u.values()].filter(x=>!x.ced).length} giocatori in Serie A, ${[...u.values()].filter(x=>x.ced).length} ceduti.`)};continue}
+      const rows=grids[0].rows;
+      if(isFcList(rows)){const sv=parseFcList(rows);sv.forEach(x=>{const o=F.players[x.fid];F.players[x.fid]=o?{...o,mv:x.mv,fm:x.fm,pv:x.pv}:x});F.free=sv.map(x=>x.fid);F.at=Date.now();info.push(`Lista svincolati: ${sv.length} giocatori.`);continue}
+      const rc=parseFcRoseCsv(rows);if(rc){roseCsv=rc;continue}
+      const fr=parseFcRose(grids);if(fr){rose=fr;continue}
+      const t=parseRosterGrids(grids);if(t.length)rose=t.map(x=>({...x,plain:true}));else errs.push('Nel file '+f.name+' non ho riconosciuto nessuna rosa.')}
+    save();resetCaches();fcBuild();
+    if(_fcMatch)info.push(`Nel nostro elenco ne ritrovo ${_fcMatch.matched}; ${_fcMatch.added.length} li aggiungo con i dati di Fantacalcio${_fcMatch.added.length?` (${_fcMatch.added.slice(0,5).map(esc).join(', ')}${_fcMatch.added.length>5?'…':''})`:''}.`);
+    if(roseCsv&&!fcData()){errs.push('Le rose in CSV hanno i codici di Fantacalcio al posto dei nomi: carica anche il listone (Quotazioni) oppure l\'Excel delle rose.');roseCsv=null}
+    const src=roseCsv||rose,teams=src?(src[0].plain?src:fcRoseTeams(src)):null;
+    ui.ripImport={teams,info:info.join(' ')+(errs.length?` <span style="color:var(--bad)">${errs.map(esc).join(' ')}</span>`:''),error:!teams&&!info.length?errs.join(' ')||'File non letto.':''};
     renderRipImport();return}
   if(e.target.id!=='datafile'||!e.target.files[0])return;const f=e.target.files[0],rd=new FileReader();
   rd.onload=()=>{const er=document.getElementById('dataerr');try{const ds=buildDataset(String(rd.result),f.name);if(!ds.players.length)throw new Error('Nessun giocatore valido nel file.');useDataset(ds);saveDataset(String(rd.result),f.name);renderLega()}
     catch(x){er.hidden=false;er.textContent='File non caricato: '+x.message}};
   rd.readAsText(f);
 });
+lega.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||d.dataset.relbox===undefined)return;const i=+d.dataset.relbox;ui.relOpen=ui.relOpen||new Set();if(d.open)ui.relOpen.add(i);else ui.relOpen.delete(i)},true);
 lega.addEventListener('click',e=>{
   if(e.target.closest('#ripapply')){applyRipImport(+document.getElementById('ripmine').value);return}
+  const rb=e.target.closest('[data-rel]');if(rb){const i=+rb.dataset.rel,id=rb.dataset.id,R=relSet(i);if(R.has(id))R.delete(id);else R.add(id);setRip(i,{rel:[...R]});
+    (ui.relOpen||(ui.relOpen=new Set())).add(i);document.activeElement&&document.activeElement.blur();renderLega();return}
   if(e.target.closest('#datasample')){useDataset(null);saveDataset(null);renderLega();return}
   const b=e.target.closest('[data-group] button');if(!b)return;
   const path=b.parentElement.dataset.group;setPath(path,b.dataset.val);resetCaches();
