@@ -1280,7 +1280,11 @@ function roster(i){const R=isRip()?relSet(i):null,pre=isRip()?(ripTeam(i).ids||[
 function credits(i){return baseCredits(i)-roster(i).reduce((s,x)=>s+x.price,0)}
 function count(i,r){return roster(i).filter(x=>x.p.role===r).length}
 function sumRosa(){return ROLES.reduce((s,r)=>s+(Number(state.config.rosa[r])||0),0)}
-function capacity(){if(!isMantra())return sumRosa();const m=Number(state.config.mantra.maxRosa)||25;return m>40?Infinity:m}
+/* Mantra: se in riparazione le rose caricate superano il limite impostato, la lega evidentemente lo permette:
+   niente "rosa piena" per tutti (segnalato da Iacopo il 5/12 con la lega dell'amico, rose da 25 a 34) */
+function capacity(){if(!isMantra())return sumRosa();const m=Number(state.config.mantra.maxRosa)||25;if(m>40)return Infinity;
+  if(isRip()){const big=Math.max(0,...(state.config.rip.teams||[]).map(t=>t&&t.ids?t.ids.length-(t.rel||[]).length:0));if(big>m)return Infinity}
+  return m}
 function minSlots(){return isMantra()?Math.min(capacity(),25):sumRosa()}
 /* Rose senza limite (Mantra): nessun tetto nemmeno ai portieri. Nella lega di prova SS Ucciolo ne ha 4. */
 function roleLimit(r){if(!isMantra())return Number(state.config.rosa[r])||0;if(capacity()===Infinity)return Infinity;return r==='P'?(Number(state.config.mantra.portieri)||3):Infinity}
@@ -2273,6 +2277,7 @@ function applyRipImport(mine){
   const T=ui.ripImport.teams.slice(),me=T.splice(mine,1)[0],ordered=[me,...T];
   state.config.partecipanti=ordered.length;state.config.nomi=ordered.map(t=>t.name);
   const byId=new Map(fcBase().map(p=>[p.id,p]));
+  if(isMantra()&&ordered.some(t=>t.ids.length>(Number(state.config.mantra.maxRosa)||25))&&Number(state.config.mantra.maxRosa)<=40)state.config.mantra.maxRosa=41;
   state.config.rip.teams=ordered.map(t=>({text:t.ids.map(id=>(byId.get(id)||{name:id}).name).join('\n'),credits:t.credits??'',ids:t.ids,miss:t.miss.slice(0,20),qt:t.qt||{},spent:t.spent}));
   state.sales=[];ui.ripImport=null;save();resetCaches();renderLega();
 }
