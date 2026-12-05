@@ -2678,17 +2678,19 @@ function renderMine(){
 }
 function renderRivals(){
   const el=document.getElementById('rivals'),pro=PRO(),p=state.current&&getP(state.current),tm=teams();
-  if(!p||saleOf(p.id)){el.innerHTML=`<div class="bh"><h3>Chi te lo contende</h3></div><p class="rtext muted">Chiama un giocatore: ti dico chi può portartelo via e fino a quanto.</p>`;return}
+  if(!p||saleOf(p.id)){el.innerHTML=`<div class="bh"><h3>Chi te lo contende</h3></div><p class="rtext muted">Chiama un giocatore e ti dico chi te lo può soffiare, e fino a quanto.</p>`;return}
   const ev=evaluate(p),R=rivalInfo(p,ev),r=p.role,nm=x=>esc(x.nm);
   let h='';
   if(R.length){const a=R[0];
-    h+=`<div class="rv"><span class="k">IL RIVALE VERO</span><span><b>${nm(a)}</b> · ${a.need?`gli mancano ${a.need} ${a.need===1?ROLE_ONE[r]:ROLE_NAME[r].toLowerCase()}, `:''}può spendere ${a.mb}${ui.win&&ui.win.all?` ed è al ${pct(ui.win.all[a.i])}`:''}.${a.need>=2?' Arriverà almeno al prezzo atteso.':''}</span></div>`;
-    if(R[1]){const b=R[1];h+=`<p class="rtext"><b>${nm(b)}</b> arriva a ${b.mb}${b.spent>0?` ma ha già speso ${b.spent} ${IN[r]}`:''}.</p>`}
-    if(pro&&ev.riv.out.length)h+=`<p class="rtext muted">Fuori gioco: ${ev.riv.out.map(x=>{const m=x.match(/^(.*) \((.*)\)$/);return m?`<b>${esc(m[1])}</b> (${esc(m[2])})`:esc(x)}).slice(0,3).join(', ')}.</p>`;
-    h+=`<p class="rtext"><b>Consiglio:</b> ${ev.max>=ev.fair?`se ${nm(a)} si ferma sotto ${ev.max}, chiudi tu.`:`oltre ${ev.max} lascialo a ${nm(a)}.`}${pro&&ui.block&&ui.block.pid===p.id?` Sopra ${ui.block.v} lascialo.`:''}</p>`;
+    /* Testi "da bar", come li vuole Iacopo (5/12): frasi corte, dirette, niente giri di parole */
+    const w=ui.win&&ui.win.all?ui.win.all[a.i]:null;
+    h+=`<div class="rv"><span class="k">IL PERICOLO VERO</span><span>${a.need?`<b>${nm(a)}</b> ha ${a.mb} crediti e gli mancano ${a.need} ${a.need===1?ROLE_ONE[r]:ROLE_NAME[r].toLowerCase()}: questo lo vuole.`:`<b>${nm(a)}</b> può arrivare a ${a.mb}.`}${w!==null&&w>=1/n()?` Ed è già al ${pct(w)}.`:''}${a.need>=2?' Al prezzo atteso ci arriva.':''}</span></div>`;
+    if(R[1]){const b=R[1];h+=`<p class="rtext"><b>${nm(b)}</b> arriva a ${b.mb}${b.spent>0?`, ma ${IN[r]} ha già speso ${b.spent}`:''}.</p>`}
+    if(pro&&ev.riv.out.length)h+=`<p class="rtext muted">Non ci pensano nemmeno: ${ev.riv.out.map(x=>{const m=x.match(/^(.*) \((.*)\)$/);return m?`<b>${esc(m[1])}</b> (${esc(m[2])})`:esc(x)}).slice(0,3).join(', ')}.</p>`;
+    h+=`<p class="rtext"><b>Consiglio:</b> ${ev.max>=ev.fair?`se ${nm(a)} si ferma sotto ${ev.max}, è tuo.`:`oltre ${ev.max} lascialo a ${nm(a)}, non ne vale la pena.`}${pro&&ui.block&&ui.block.pid===p.id?` Sopra ${ui.block.v} lascialo andare.`:''}</p>`;
   }else{
-    h+=`<p class="rtext">Nessun avversario può arrivare a ${ev.fair}: prova a prenderlo all'affare, sotto <b>${ev.deal}</b>.</p>`;
-    if(ev.riv.low.length)h+=`<p class="rtext muted">Il più vicino è <b>${esc(ev.riv.low[0].nm)}</b>, fino a ${ev.riv.low[0].mb}.</p>`;
+    h+=`<p class="rtext">Nessuno arriva a ${ev.fair}: tienilo basso, sotto <b>${ev.deal}</b> è un affare.</p>`;
+    if(ev.riv.low.length)h+=`<p class="rtext muted">Il più vicino è <b>${esc(ev.riv.low[0].nm)}</b>, che arriva a ${ev.riv.low[0].mb}.</p>`;
   }
   el.innerHTML=`<div class="bh"><h3>Chi te lo contende</h3><span class="small">per ${esc(shortName(p.name))}, ora</span></div>${h}`;
 }
