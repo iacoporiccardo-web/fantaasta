@@ -3,5 +3,7 @@ dati/sportmonks/
 dati/giocatori*.csv
 dati/*.json
 .env
+# Cartella del sito di prova (index.html + giocatori.csv per Cloudflare Pages): mai su GitHub
+sito/
 *.token
 __pycache__/
