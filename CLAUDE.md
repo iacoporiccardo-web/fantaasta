@@ -218,3 +218,12 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
   - "Chi te lo contende": testi meno da AI, più "da bar" (frasi corte e dirette). Riscritti in Base, Pro e nell'app (IL PERICOLO VERO; "Marco ha 240 crediti e gli mancano 5 attaccanti: questo lo vuole."; "se Marco si ferma sotto 150, è tuo"; "Non ci pensano nemmeno: …"). Linea da tenere per tutti i testi.
   - Formazione: al posto di "Copia la formazione" → "Condividi la formazione": immagine con logo e 11 schierati, per storie e gruppo WhatsApp della lega.
   - Formazione: sul campo i giocatori sono verdi (giocano), gialli (in dubbio), rossi (non giocano), con la % di gioco. Toccando un giocatore giallo o rosso compare il riquadro del ballottaggio con l'alternativa e il consiglio; toccando un verde "Gioca al xx%" con il perché e i punti attesi. Il campo parte dalla formazione della giornata prima.
+
+## 5/12 pomeriggio: riparazione rivista dopo la prova di Iacopo
+- Risultato Sportmonks (Claude Code sul PC di Iacopo): con lo Starter funzionano predictedLineups, sidelined (infortuni e squalifiche, con categoria), metadata, lineups; expectedLineups no (403). Le formazioni previste ci sono per le partite dei prossimi ~2-3 giorni (fino a ~54 ore prima: 9 partite su 19), non per la settimana dopo. Titolari previsti = type_id 111384 (le ufficiali usano 11): script corretto.
+- Consigli in riparazione rifatti: niente "doppione", budget di reparto o "posti da chiudere". Conta se entra nei tuoi 11, al posto di chi e quanti punti a giornata porta (ripAlt + bestLineup prima/dopo). Prezzo massimo = prezzo di oggi + quota dei crediti in avanzo in proporzione ai punti portati, tenendo i crediti per chi ti migliora di più ed è ancora da chiamare. Ti migliora ma non ci arrivi → "Valuta: provaci, se nessuno va oltre X è tuo". Non entra nei 11 → 1 cr.
+- In riparazione niente probabilità di vittoria (non conosciamo la classifica della lega): al posto "Se te lo aggiudichi · punti a giornata +2,4"; in alto il Tempo; niente barra probabilità né colonna "Vince".
+- Svincoli rifatti: un solo campo "Chi viene svincolato?" con i nomi di tutte le rose, elenco per squadra con i crediti recuperati da scrivere e "Togli"; segnala le squadre in negativo senza svincoli.
+- La tua rosa: anche in Base l'elenco della Pro (scelta di Iacopo).
+- Strategia in riparazione: spariscono AI, budget per reparto e piano d'asta (classe .norip con body.rip).
+- Da fare (chiesto da Iacopo): portare nell'app le nuove Strategia e Formazione della bozza; Strategia di gennaio dedicata.

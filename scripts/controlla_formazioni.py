@@ -25,6 +25,8 @@ import urllib.request
 
 BASE = "https://api.sportmonks.com/v3/football"
 SERIE_A = 384
+TIT_PREVISTI = 111384  # titolare nelle formazioni previste (le ufficiali usano 11): verificato da Claude Code il 5/12
+TITOLARI = {11, TIT_PREVISTI}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "dati", "sportmonks")
 
@@ -148,8 +150,8 @@ def main():
         R.append(f"\n{d.get('name')} · {inizio} UTC{ore}")
         R.append(f"  formazioni previste: {len(pred)} giocatori" + (f" · premium: {len(exp)}" if exp else ""))
         for tid, tn in squadre.items():
-            tit = [nome(p) for p in pred if p.get("team_id") == tid and p.get("type_id") == 11]
-            pan = [nome(p) for p in pred if p.get("team_id") == tid and p.get("type_id") != 11]
+            tit = [nome(p) for p in pred if p.get("team_id") == tid and p.get("type_id") in TITOLARI]
+            pan = [nome(p) for p in pred if p.get("team_id") == tid and p.get("type_id") not in TITOLARI]
             if tit or pan:
                 R.append(f"  {tn}: {', '.join(tit) or '-'}" + (f"  | panchina: {len(pan)}" if pan else ""))
         if side:
