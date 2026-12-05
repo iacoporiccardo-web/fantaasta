@@ -227,3 +227,5 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - La tua rosa: anche in Base l'elenco della Pro (scelta di Iacopo).
 - Strategia in riparazione: spariscono AI, budget per reparto e piano d'asta (classe .norip con body.rip).
 - Da fare (chiesto da Iacopo): portare nell'app le nuove Strategia e Formazione della bozza; Strategia di gennaio dedicata.
+- Script di scaricamento (`scripts/scarica_sportmonks.py`) ora su GitHub (commit b87e5f1 dal PC di Iacopo, token solo in .env). Il PC di Iacopo ora fa push su GitHub da solo.
+- Formazioni previste dei prossimi 3 giorni: 9 partite su 9 con gli 11 titolari. Attenzione: Sportmonks a volte mette lo stesso giocatore tra i titolari previsti e tra gli infortunati (5/12: Bisseck, Østigård, Tiago Gabriel). Regola: infortunio o squalifica vince sulla formazione prevista (rosso, o giallo se "in dubbio").
