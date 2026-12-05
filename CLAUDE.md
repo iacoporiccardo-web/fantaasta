@@ -205,3 +205,8 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
   - Sempre: il tetto lo decide chi resta da chiamare. Se tra i 40 svincolati migliori c'è chi migliora la tua formazione di più (oltre +15%), l'app ti fa tenere i crediti per lui ("Tieni X cr per …"). Se il giocatore non ti migliora, massimo 1 cr.
   - No: se non resta di meglio, si possono spendere tutti i crediti.
   - Sì: in più resta il tetto di prima (riserva ~1,5× l'atteso, titolare ~3×) per tenersi crediti per l'anno.
+
+## 5/12 mattina
+- Idea di Iacopo da mettere in evidenza (landing e pagina Formazione): "la combo". Un titolare in dubbio con il cambio giusto in panchina può valere più di un titolare certo (es. Gabriel 60% + Bartesaghi = 6,5 contro Di Lorenzo certo 6,1). Aggiunta come quarto punto nella sezione Formazione della landing (bozza e app) e come riquadro "La combo" nei ballottaggi della tavola Formazione.
+- Calcolo previsto dei ballottaggi (non ancora nell'app): punti attesi della giornata = P(gioca) × resa se gioca + P(non gioca) × resa del primo cambio del ruolo; resa corretta per forma e avversario; con "Prudente/Spregiudicata" conta anche la variabilità (sotto: chi può fare il colpo; sopra: chi porta il 6).
+- Sportmonks per le formazioni: "predictedLineups" automatiche (storico, infortuni, squalifiche) incluse nei piani non legacy; "Premium Expected Lineups" curate da analisti (notizie, conferenze, infortuni), ~87% di precisione in Serie A, add-on da 199 €/mese su piano Growth o superiore, disponibili "ore prima" del calcio d'inizio; nessuna percentuale per giocatore. Le probabili formazioni italiane (allenamenti seguiti dai giornalisti) non ci sono: la nostra % di gioco va calcolata da noi.
