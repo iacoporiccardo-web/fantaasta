@@ -1293,7 +1293,8 @@ function minSlots(){return isMantra()?Math.min(capacity(),25):sumRosa()}
 /* Rose senza limite (Mantra): nessun tetto nemmeno ai portieri. Nella lega di prova SS Ucciolo ne ha 4. */
 function roleLimit(r){if(!isMantra())return Number(state.config.rosa[r])||0;if(capacity()===Infinity)return Infinity;return r==='P'?(Number(state.config.mantra.portieri)||3):Infinity}
 function macroNeed(r){if(!isMantra())return Number(state.config.rosa[r])||0;const por=Number(state.config.mantra.portieri)||3;if(r==='P')return por;return Math.round((minSlots()-por)*({D:8,C:8,A:6}[r])/22)}
-function slotsLeft(i){return Math.max(0,minSlots()-roster(i).length)}
+/* in riparazione non ci sono posti obbligatori da riempire: niente crediti da tenere da parte per i posti vuoti */
+function slotsLeft(i){return isRip()?0:Math.max(0,minSlots()-roster(i).length)}
 function canBuy(i,r){return count(i,r)<roleLimit(r)&&roster(i).length<capacity()}
 function maxBid(i){if(roster(i).length>=capacity())return 0;return Math.max(0,credits(i)-Math.max(0,slotsLeft(i)-1))}
 function leagueSlots(){return minSlots()*n()}
@@ -1430,9 +1431,13 @@ function posLabel(pos){return pos.join('/')}
 /* Quanto ogni svincolato migliorerebbe la tua formazione (punti attesi a giornata), per l'asta di riparazione */
 let _ripAlt=null,_ripAltKey='';
 function ripAlt(){const k=state.sales.length+'|'+JSON.stringify((state.config.rip.teams[0]||{}).rel||[])+'|'+n()+'|'+(_fcKey||'');if(_ripAlt&&_ripAltKey===k)return _ripAlt;
-  const me=roster(0).map(x=>unit(x.p)),base=strength(me,true),cache=new Map();
+  const me=roster(0).map(x=>unit(x.p)),L0=bestLineup(me,true),base=lineupValue(L0),cache=new Map();
+  /* out = chi esce dai tuoi 11 se lo prendi ('panca' se non entra): due giocatori che sostituiscono lo stesso titolare non servono entrambi */
+  const outOf=q=>{const L1=bestLineup(me.concat(unit(q)),true),k=L1.slots.findIndex(sl=>sl.u&&sl.u.id===q.id);if(k<0)return 'panca';
+    const gone=L0.slots.filter(sl=>sl.u&&!L1.slots.some(z=>z.u&&z.u.id===sl.u.id));return gone.length?gone[0].u.id:'buco'+k};
   const gain=q=>{if(cache.has(q.id))return cache.get(q.id);const v=strength(me.concat(unit(q)),true)-base;cache.set(q.id,v);return v};
-  const list=all().filter(q=>!saleOf(q.id)&&!q.custom).sort((a,b)=>val(b)-val(a)).slice(0,40).map(q=>({id:q.id,name:q.name,fair:fairOf(q),g:gain(q)})).filter(x=>x.g>0.005).sort((a,b)=>b.g-a.g);
+  const list=all().filter(q=>!saleOf(q.id)&&!q.custom).sort((a,b)=>val(b)-val(a)).slice(0,120).map(q=>({id:q.id,name:q.name,fair:fairOf(q),g:gain(q)})).filter(x=>x.g>0.005).sort((a,b)=>b.g-a.g);
+  list.forEach(x=>x.out=outOf(getP(x.id)));
   _ripAlt={gain,list};_ripAltKey=k;return _ripAlt}
 /* ---------- Riparazione: chi lo vuole davvero e classifica (7/12) ----------
    Le rose le conosciamo tutte: per ogni avversario guardiamo se il giocatore entra nei suoi 11 migliori e quanti punti
@@ -1451,6 +1456,12 @@ function ripDemand(p){
     let was='';if(k1>=0){const pos=L1.slots[k1],gone=B.L.slots.filter(sl=>sl.u&&!L1.slots.some(z=>z.u&&z.u.id===sl.u.id)),o=gone.find(sl=>sl.r===pos.r)||gone[0];if(o)was=shortName((getP(o.u.id)||{name:''}).name)}
     return{i,nm,mb,g,xi:k1>=0,was}}).filter(Boolean);
   _dem.set(p.id,out);return out}
+/* Per il rivale diretto conta solo se il giocatore è difficile da sostituire per lui: se tra i 20 migliori svincolati dello stesso ruolo
+   ce n'è un altro che gli porta quasi lo stesso (≥ 80%), toglierglielo non serve (simulazione del 7/12: si finiva a comprare 10 difensori inutili) */
+const _scarce=new Map();
+function scarceFor(i,p,g){const k=rivKey()+'|'+i+'|'+p.id;if(_scarce.has(k))return _scarce.get(k);ripDemand(p);const B=_rivBase[i];
+  const alts=all().filter(q=>q.role===p.role&&q.id!==p.id&&!saleOf(q.id)&&!q.custom).sort((a,b)=>val(b)-val(a)).slice(0,20);
+  const ok=!alts.some(q=>lineupValue(bestLineup(B.u.concat(unit(q)),false))-B.v>=g*.8);_scarce.set(k,ok);return ok}
 function ripWants(d){return d.mb>=2&&(d.xi&&d.g>=.25||d.g>=.4)}
 /* Prezzo atteso in riparazione. Per ogni avversario che lo vuole: fin dove è disposto ad arrivare = prezzo statistico × (1 + punti a giornata
    che gli porta), ma non oltre i suoi crediti. Il prezzo atteso è quello del più deciso (è lui che devi battere), almeno lo statistico corretto
@@ -1563,33 +1574,40 @@ function evaluate(p){
      I crediti si dividono tra i giocatori che ti migliorano, in proporzione ai punti che portano; se tra chi resta da chiamare
      c'è chi ti migliora di più, tieni i crediti per lui. Con svincolati durante l'anno (opzione in La mia lega) metà del margine resta in tasca. */
   if(isRip()){
-    const A=ripAlt(),g=A.gain(p),me=roster(0).map(x=>unit(x.p)),f1=x=>x.toFixed(1).replace('.',',');
+    const A=ripAlt(),g=Math.max(0,A.gain(p)),me=roster(0).map(x=>unit(x.p)),f1=x=>x.toFixed(1).replace('.',',');
     const L0=bestLineup(me,true),L1=bestLineup(me.concat(unit(p)),true);
-    const k1=L1.slots.findIndex(sl=>sl.u&&sl.u.id===p.id),was=k1>=0?L0.slots[k1].u:null,wasName=was?shortName((getP(was.id)||{name:''}).name):'';
+    const k1=g>=.05?L1.slots.findIndex(sl=>sl.u&&sl.u.id===p.id):-1,gone0=L0.slots.filter(sl=>sl.u&&!L1.slots.some(z=>z.u&&z.u.id===sl.u.id)),was=k1>=0?(gone0.length?gone0[0].u:null):null,wasName=was?shortName((getP(was.id)||{name:''}).name):'';
     const RR=[];
     if(k1>=0)RR.push(was?`Entra nei tuoi 11 al posto di ${wasName}: +${f1(Math.max(0,g))} punti a giornata.`:`Copre un buco nei tuoi 11: +${f1(Math.max(0,g))} punti a giornata.`);
     else RR.push(g>=.15?`Non entra nei tuoi 11, ma è un cambio vero: +${f1(g)} punti a giornata.`:'Non entra nei tuoi 11: in panchina non ti serve.');
-    const useful=k1>=0&&g>.02||g>=.15;
+    const useful=k1>=0&&g>=.05||g>=.15;
     /* Classifica: se lo vuole anche un rivale diretto, lasciarglielo costa (metà dei punti che porta a lui contano come tuoi) */
-    const dr=ripDemand(p).filter(d=>ripWants(d)&&d.g>=.5&&isDirect(d.i)).sort((a,b)=>b.g-a.g)[0];
+    const dr=ripDemand(p).filter(d=>ripWants(d)&&d.g>=.5&&isDirect(d.i)).sort((a,b)=>b.g-a.g).find(d=>scarceFor(d.i,p,d.g));
     if(!useful){
-      if(dr&&dr.g>=.5&&c.svincAnno!=='si'&&cr>=2){max=Math.min(fair,cr);out.block=dr;
+      if(dr&&dr.g>=.5&&c.svincAnno!=='si'&&cr>=2){const G0=A.list.reduce((t,x)=>t+x.g,0)||1;max=Math.max(1,Math.min(fair,cr,Math.round(cr*dr.g*.5/Math.max(G0,dr.g)),1+Math.round(10*dr.g*state.config.budget/500)));out.block=dr;
         RR.push(`A te non serve, ma a ${dr.nm}${posTag(dr.i)} sì: ${dr.was?`entra nei suoi 11 al posto di ${dr.was}`:'entra nei suoi 11'}. È un tuo rivale diretto in classifica: se va via sotto ${max}, prendilo tu.`)}
-      else max=Math.min(max,1)}
+      else max=cr>=1?1:0}
     else{
-      const better=A.list.filter(x=>x.id!==p.id&&x.g>g*1.15&&x.fair<=cr);let keep=0;const keepFor=[];better.forEach(x=>{if(keep+x.fair<=cr-1){keep+=x.fair;keepFor.push(x)}});
-      const U=A.list.filter(x=>x.id!==p.id).concat([{id:p.id,name:p.name,fair:fairOf(p),g}]).sort((x,y)=>y.g-x.g);let tot=0,G=0;const plan=[];
-      U.forEach(x=>{if(tot+x.fair<=cr){tot+=x.fair;G+=x.g;plan.push(x)}});
-      const inPlan=plan.some(x=>x.id===p.id),surplus=Math.max(0,cr-tot);
-      /* il valore per te parte dal prezzo statistico (fs), non da quello atteso, che dipende da quanto lo vogliono gli altri */
-      const fs=fairOf(p),gE=g+(dr?dr.g*.5:0);let worth=fs+(inPlan&&G>0?surplus*Math.min(1,gE/G):0);if(state.config.svincAnno==='si')worth=fs+(worth-fs)*.5;
-      max=Math.round(Math.max(Math.min(fs,cr),Math.min(worth,cr-keep)));
-      if(keep>0)RR.push(`Tieni ${keep} cr per ${list(keepFor.slice(0,2).map(x=>shortName(x.name)))}${keepFor.length>2?' e altri':''}: ancora da chiamare e ti ${keepFor.length>1?'migliorano':'migliora'} di più.`);
+      /* VALORE PER TE (rifatto il 7/12 dopo la simulazione): i crediti che hai si dividono tra i posti della tua formazione che puoi
+         migliorare, in proporzione ai punti a giornata. Per ogni posto conta solo il migliore tra chi resta da chiamare (due attaccanti
+         per lo stesso posto non servono entrambi); la panchina conta come un posto solo. Se per lo stesso posto resta da chiamare
+         qualcuno che ti porta di più, questo vale la metà. Il prezzo statistico resta come minimo. */
+      const myOut=k1>=0?(was?was.id:'buco'+k1):'panca',best=new Map();
+      A.list.filter(x=>x.id!==p.id).concat([{id:p.id,name:p.name,fair:fairOf(p),g,out:myOut}]).forEach(x=>{const b=best.get(x.out);if(!b||x.g>b.g)best.set(x.out,x)});
+      const slotsG=[...best.values()].sort((a,b)=>b.g-a.g).slice(0,8),G=slotsG.reduce((t,x)=>t+x.g,0)+(best.has(myOut)?0:g);
+      /* Stesso posto: se resta da chiamare un altro che ti porta almeno l'80% dei punti, non serve strapagare questo:
+         oltre ~1,5 volte il prezzo atteso dell'alternativa (+2) conviene aspettare lei. */
+      const alts=A.list.filter(x=>x.id!==p.id&&x.out===myOut&&x.g>=g*.8).slice(0,5).map(x=>({...x,pr:ripFair(getP(x.id))})).sort((a,b)=>a.pr-b.pr),alt=alts[0];
+      const fs=fairOf(p),gE=g+(dr?dr.g*.5:0),capG=1+Math.round(20*gE*state.config.budget/500);let worth=Math.min(capG,Math.max(fs,cr*Math.min(1,gE/Math.max(G,gE))));
+      if(state.config.svincAnno==='si')worth=fs+(worth-fs)*.5;
+      max=Math.round(Math.min(cr,worth));
+      if(alt)max=Math.min(max,Math.max(Math.min(fs,capG),Math.round(alt.pr*1.5+2)));
+      if(alt&&max<Math.min(cr,capG))RR.push(alt.g>g*1.15?`Per lo stesso posto resta da chiamare ${shortName(alt.name)}, che ti porta di più (+${f1(alt.g)}) e dovrebbe costare ~${alt.pr}: oltre ${max} aspetta lui.`:`Se sale oltre ${max}, lascialo: per lo stesso posto resta da chiamare anche ${shortName(alt.name)} (+${f1(alt.g)} a giornata, ~${alt.pr} cr).`);
       else if(state.config.svincAnno==='si'&&max>fair)RR.push(`Tieni qualcosa per gli svincolati durante l'anno: oltre ${max} non andare.`);
       else if(max>=fair+2)RR.push(`Dopo questa asta i crediti non servono più: se te lo contendono, arriva fino a ${max}.`);
       if(dr)RR.push(`Lo vuole anche ${dr.nm}${posTag(dr.i)}, che in classifica ti è vicino: se lo prende lui, rinforza un rivale diretto.`);
     }
-    if(r==='P'&&capacity()===Infinity){const por=Number(c.mantra.portieri)||3,have=count(0,'P');if(have>=por&&max>1){max=1;RR.unshift(`Hai già ${have} portieri: ne bastano ${por}.`)}}
+    if(r==='P'&&capacity()===Infinity&&k1<0){const por=Number(c.mantra.portieri)||3,have=count(0,'P');if(have>=por&&max>1){max=1;RR.unshift(`Hai già ${have} portieri: ne bastano ${por}.`)}}
     const scar=R.find(x=>/^Di questo livello restano|^Restano \d+ giocatori/.test(x));if(scar&&useful)RR.push(scar);
     R.length=0;R.push(...RR);
     out.place=k1>=0?`Titolare nei tuoi 11 (${c.modulo}).`:'In panchina, con la rosa che hai.';out.ripUseful=useful&&!(r==='P'&&max<=1&&fair>1);out.ripG=g;
@@ -1602,7 +1620,7 @@ function evaluate(p){
   if(out.block&&max>=1)out.verdict='valuta';
   else if(isRip()&&!out.ripUseful&&out.verdict!=='pieno')out.verdict='lascia';
   /* Riparazione: ti cambia la squadra ma non arrivi al prezzo atteso? Provaci lo stesso: gli altri hanno pochi crediti anche loro */
-  if(isRip()&&out.ripUseful&&out.ripG>=.5&&max>=2&&max<fair){out.verdict='valuta';R.push(`Ti cambia la squadra, ma hai ${cr} crediti: provaci. Se nessuno va oltre ${max}, è tuo.`)}
+  if(isRip()&&out.ripUseful&&out.ripG>=.5&&max>=2&&max<fair&&max>=fair*.5){out.verdict='valuta';R.push(max>=cr-1?`Ti cambia la squadra, ma hai ${cr} crediti: provaci. Se nessuno va oltre ${max}, è tuo.`:`Per i punti che ti porta vale fino a ${max}: provaci, ma se lo spingono oltre lascialo andare.`)}
   if(!out.rivals.length&&out.verdict!=='lascia'&&fair>1)R.push(isRip()?'Agli altri non serve o non hanno i crediti: prova a prenderlo all\'affare.':'Nessun avversario ha crediti e posti per arrivare al prezzo atteso: prova a prenderlo all\'affare.');
   return out;
 }
@@ -2021,7 +2039,7 @@ function buildDataset(text,fileName){
   const withAdv=players.filter(p=>Object.keys(p.hist[p.hist.length-1].adv).length).length;
   return{name:fileName||'file',players,seasons,errs,ignored,withAdv,hasQuot:players.some(p=>p.v>1)};
 }
-function resetCaches(){_demKey='';_rivBase=null;_fcAll=null;_fcFor=null;_ripAlt=null;if(typeof _lim!=='undefined')_lim.clear();_ssMap=null;_pre=null;_roleMean=null;_adv=null;_model=null;_modelKey='';_map=null;_mapN=-1;_infl=null;_inflKey='';_pt=null;_ptKey='';_win.clear()}
+function resetCaches(){_demKey='';_scarce.clear();_rivBase=null;_fcAll=null;_fcFor=null;_ripAlt=null;if(typeof _lim!=='undefined')_lim.clear();_ssMap=null;_pre=null;_roleMean=null;_adv=null;_model=null;_modelKey='';_map=null;_mapN=-1;_infl=null;_inflKey='';_pt=null;_ptKey='';_win.clear()}
 function useDataset(ds){DATASET=ds;PLAYERS=ds?ds.players:SAMPLE;resetCaches()}
 function loadDataset(){try{const t=localStorage.getItem(DKEY);if(t){const o=JSON.parse(t);useDataset(buildDataset(o.text,o.name))}}catch(e){}}
 function saveDataset(text,name){try{if(text)localStorage.setItem(DKEY,JSON.stringify({text,name}));else localStorage.removeItem(DKEY)}catch(e){}}
@@ -2185,7 +2203,7 @@ function relPanel(){
   ${teamsWith.length?`<div class="reltable">${teamsWith.map(i=>{const R=[...relSet(i)].filter(id=>byId.has(id)),V=ripTeam(i).relv||{};
     return `<div class="relteam"><b>${esc(tm[i])}</b><span id="relsum-${i}">${relSum(i)}</span></div>${R.map(id=>{const p=byId.get(id);return `<div class="relrow"><span class="chip ${p.role}">${p.role}</span><span class="nm">${esc(p.name)}</span><input type="number" min="0" inputmode="numeric" data-relv="${i}" data-id="${esc(id)}" value="${esc(V[id]??'')}" placeholder="0" aria-label="Crediti recuperati per ${esc(p.name)}"><span class="small muted">cr</span><button type="button" class="linkbtn" data-relx="${i}" data-id="${esc(id)}">Togli</button></div>`}).join('')}${!R.length?'<div class="relrow none"><span class="small muted">Nessuno svincolato: con i crediti in negativo deve svincolare qualcuno.</span></div>':''}`}).join('')}</div>`:''}`;
 }
-function relSum(i){const R=relSet(i),v=relValue(i),c0=Math.round(Number(ripTeam(i).credits)||0),tot=c0+v+ripExtra(i);return `${c0}${R.size?` + ${v} dagli svincoli`:''} = <b class="${tot<0?'neg':''}">${tot} cr</b> per l'asta`}
+function relSum(i){const R=relSet(i),v=relValue(i),c0=Math.round(Number(ripTeam(i).credits)||0),tot=c0+v+ripExtra(i);const x=ripExtra(i);return `${c0}${R.size?` + ${v} dagli svincoli`:''}${x?` + ${x} extra`:''} = <b class="${tot<0?'neg':''}">${tot} cr</b> per l'asta`}
 function relBox(i){const t=ripTeam(i);if(!(t.ids||[]).length)return '';const R=relSet(i),V=t.relv||{},byId=new Map(fcBase().map(p=>[p.id,p]));
   const ids=t.ids.filter(id=>byId.has(id)).sort((a,b)=>ROLES.indexOf(byId.get(a).role)-ROLES.indexOf(byId.get(b).role)||norm(byId.get(a).name).localeCompare(norm(byId.get(b).name)));
   const nm=p=>esc(typeof shortName==='function'?shortName(p.name):p.name);
@@ -2699,6 +2717,7 @@ function renderAsta(){
 }
 /* Motivi brevi per la scheda: niente frasi sul modulo quando la rosa è ancora vuota */
 function pickReasons(p,ev,k){
+  if(isRip())return ev.reasons.slice(0,k).map(esc); /* in riparazione l'ordine è già quello giusto: prima "entra nei tuoi 11" */
   const R=ev.reasons.filter(x=>!(roster(0).length<3&&/^Sarebbe il tuo|^Titolare |riserva nel/.test(x)));
   const pri=[/^È un tuo obiettivo/,/^Di questo livello|^Restano \d+ giocatori/,/^In ordine alfabetico|^Dopo di lui/,/^Titolare sicuro/,/^Con la rosa che hai/,/^Se lo prendi a/,/^Asta (calda|fredda)/,/^Sarebbe il tuo/,/^Hai \d+ cr per/,/^Puoi offrire al massimo/,/^Titolarità bassa/,/^Hai già/,/^Nessun avversario/];
   const out=[];pri.forEach(re=>{const x=R.find(y=>re.test(y));if(x&&!out.includes(x))out.push(x)});
@@ -2774,7 +2793,12 @@ function renderPool(){
   const lim=pro?3:4;
   const row=(lab,arr,top,right)=>`<div class="tier"><span class="tl">${lab}</span><span class="chips">${arr.slice(0,lim).map(q=>chip(q,top)).join('')}${arr.length>lim?`<span class="pmore">e altri ${arr.length-lim}</span>`:''}${arr.length?'':'<span class="pmore">finiti</span>'}</span>${right}</div>`;
   let ver='';
-  if(cur&&!saleOf(cur.id)){
+  /* Riparazione: le fasce statistiche non dicono niente a te; conta chi ti porta più punti tra quelli ancora da chiamare */
+  if(isRip()&&cur&&!saleOf(cur.id)&&cur.role===r){const A=ripAlt(),g=Math.max(0,A.gain(cur)),bt=A.list.filter(x=>x.id!==cur.id&&getP(x.id).role===r&&x.g>g+.05);
+    ver=g<.05?(bt.length?`A te serve di più ${esc(shortName(bt[0].name))} (+${bt[0].g.toFixed(1).replace('.',',')} a giornata), ancora da chiamare.`:`${ROLE_NAME[r]} che ti migliorano non ce ne sono più: risparmia i crediti per gli altri ruoli.`)
+      :bt.length?`Ancora da chiamare ${bt.length===1?'c\'è 1 giocatore':`ci sono ${bt.length} giocatori`} ${IN[r]} che ti porta${bt.length===1?'':'no'} di più: il migliore è ${esc(shortName(bt[0].name))} (+${bt[0].g.toFixed(1).replace('.',',')}).`
+      :`<b class="ok">Per te è il migliore ${IN[r]} ancora libero.</b>`}
+  else if(cur&&!saleOf(cur.id)){
     const inTop=T.top.some(q=>q.id===cur.id),inSec=T.sec.some(q=>q.id===cur.id),ev=evaluate(cur);
     if(inTop)ver=topF.length===0?`<b class="bad">${esc(shortName(cur.name))} è l'ultimo top ${IN[r]}:</b> se ti serve, puntaci.`:topF.length>=Math.max(1,dem-1)?`Dopo ${esc(shortName(cur.name))} restano altri ${topF.length} top: <b class="ok">se sale oltre ${ev.max} puoi lasciarlo andare.</b>`:`Dopo ${esc(shortName(cur.name))} restano solo ${topF.length} top per ${dem} squadre: <b class="bad">rischi di restare senza.</b>`;
     else if(inSec)ver=secF.length>=3?`Della sua fascia ne restano altri ${secF.length}: <b class="ok">non svenarti.</b>`:`Della sua fascia ne restano solo ${secF.length}: <b class="bad">sta diventando raro.</b>`;

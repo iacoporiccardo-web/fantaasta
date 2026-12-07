@@ -243,3 +243,17 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
 - Schermata d'asta in riparazione: "Affare sotto / Lo vogliono N squadre / Prezzo atteso"; Chi te lo contende dice chi lo vuole e al posto di chi entra; tabella rivali con colonna "Lo vuole?" (sì · +punti) al posto dei posti liberi; giocatori da chiamare col prezzo atteso di riparazione.
 - Provato sulla lega di prova (Udinegre 2069): senza limite nessun "Rosa piena"; Varela atteso ~37 (FC Totem 38 crediti, +1,0), tu fino a 7 → Valuta; Hainaut atteso ~10 (lo vogliono 3, FC Totem +2,3), a te +0,3 → Lascia; Grandu: non serve a nessuno → atteso 1, Lascia. Con limite 30: SS Ucciolo, FC Totem e Team AS Turbo già oltre, non possono comprare.
 - 7/12, segnalato da Iacopo: da battitore a volte uscivano giocatori già in altre rose. Non riprodotto con la lega di prova (700 estrazioni, anche subito dopo il ricaricamento), ma ora è bloccato ovunque: "Estrai il prossimo" esclude anche eventuali doppioni con stesso nome e squadra di un giocatore già preso; nella ricerca i giocatori già in rosa compaiono "già di X" e non si possono scegliere (anche tra gli obiettivi); `pick()` li rifiuta (`isOwned`).
+
+## 7/12 pomeriggio: simulazione completa (5 svincoli a caso per squadra, +50 crediti, te battitore) e correzioni
+- Test `tools/sim7b.js` (fuori dal repo): 90 estrazioni, 0 giocatori già in rosa, svincolati di oggi correttamente estraibili, nessun errore, nessun credito negativo.
+- Corretto dopo la simulazione:
+  - Valore per te: i crediti si dividono tra i posti della tua formazione che puoi migliorare, in proporzione ai punti a giornata; per ogni posto conta solo il migliore ancora da chiamare; tetto ~20 cr (su 500) per punto a giornata. Prima i crediti si tenevano per TUTTI i più forti (anche 5 attaccanti per un posto) e quasi tutto usciva "fino a 1".
+  - Stesso posto: se resta da chiamare un altro che ti porta almeno l'80% dei punti, non oltre ~1,5× il suo prezzo atteso +2 ("Se sale oltre X, lascialo: per lo stesso posto resta da chiamare anche Y").
+  - Rivale diretto: conta solo se per lui il giocatore è difficile da sostituire (nessuno dei 20 migliori svincolati dello stesso ruolo gli porta ≥ 80%). Prima si finiva a comprare 10 difensori inutili "per toglierli".
+  - Guadagno ≤ 0 (formazione greedy) = non entra nei tuoi 11. Soglia "entra" +0,05.
+  - Portieri: la regola "ne bastano 3" solo se non entra nei tuoi 11 (prima bloccava un portiere da +3,6 dopo aver svincolato i propri).
+  - In riparazione niente "posti da riempire" (slotsLeft = 0): via "ti restano X cr per N posti" e il credito tenuto da parte.
+  - Motivi in Base: in riparazione nell'ordine giusto (prima "entra nei tuoi 11").
+  - Riquadro Ancora da chiamare: invece delle fasce statistiche dice se per te è il migliore del ruolo o chi ti porta di più.
+  - Svincoli: la riga dei crediti mostra anche "+ N extra".
+  - "Valuta: provaci" solo se il tuo massimo è almeno metà del prezzo atteso.
