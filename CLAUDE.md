@@ -257,3 +257,8 @@ Specifiche complete: https://claude.ai/artifact/UhjsUVuc8JhdRa6yi4ieQx
   - Riquadro Ancora da chiamare: invece delle fasce statistiche dice se per te è il migliore del ruolo o chi ti porta di più.
   - Svincoli: la riga dei crediti mostra anche "+ N extra".
   - "Valuta: provaci" solo se il tuo massimo è almeno metà del prezzo atteso.
+
+## 9/12: prova sul campo con gli amici, "Segnala un problema", analytics
+- Iacopo propone di far provare il sito direttamente agli amici (futuri utenti). Niente tracciamento per IP (dato personale, GDPR): Cloudflare Web Analytics (gratis, senza cookie) da attivare nel progetto Pages (Workers & Pages → progetto → Web Analytics → Enable; parte dal deployment successivo).
+- Tasto "Segnala un problema" nell'intestazione dell'app (non nella landing; "Segnala" sul telefono): testo libero + dati tecnici facoltativi (versione, fase, modalità, Base/Pro, pagina, crediti, rosa, limite, giocatore sullo schermo con consiglio e motivi, schermo e browser; niente nomi delle squadre). Invio via WhatsApp (`FEEDBACK_WA`, solo cifre con prefisso) o email (`FEEDBACK_EMAIL`): finché sono vuoti resta solo "Copia il testo". `APP_VERSION` da aggiornare a ogni rilascio.
+- Mercato di riparazione Serie A 2026/27 (FIGC): dal 2 gennaio al 1° febbraio 2027 ore 20. Le aste di riparazione saranno quasi tutte dopo il 1° febbraio, a prova Sportmonks finita (16/12).

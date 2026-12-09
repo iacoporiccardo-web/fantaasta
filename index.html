@@ -520,6 +520,16 @@ label,.lab,.num .k,th{letter-spacing:.08em;font-size:.68rem;font-weight:600}
 .hmode button{border:0;background:transparent;color:var(--muted);font:500 .85rem var(--f-body);padding:6px 12px;border-radius:4px;cursor:pointer}
 .hmode button[aria-pressed="true"]{background:var(--ink);color:var(--surface);font-weight:700}
 @media (max-width:900px){.hstats{flex-wrap:wrap;gap:10px}.hbox{display:none}.hdin{gap:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.hstat b{font-size:1.4rem}.hsteps{display:none}.hstats{gap:14px}}
+.fbbtn{font:inherit;font-size:.78rem;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;align-self:center}
+.fbbtn:hover{color:var(--ink);border-color:var(--ink)}
+@media (max-width:600px){.fbbtn .fbl{display:none}}
+.fbov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.fbbox{background:var(--surface);color:var(--ink);border-radius:8px;padding:18px 20px;width:min(520px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.fbbox h3{margin:0}.fbbox textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical;box-sizing:border-box}
+.fbchk input{width:auto!important;flex:none;margin:3px 0 0}
+.fbchk{display:flex!important;flex-direction:row!important;gap:8px;align-items:flex-start;font-size:.85rem;text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
+.fbact{display:flex;flex-wrap:wrap;gap:8px}.fbact button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);cursor:pointer}
+.fbact .primary{background:var(--ink);color:var(--surface)}.fbact .ghost{border-color:transparent;color:var(--muted)}
 body.home .hd{display:none}
 body.home main{max-width:none;padding:0}
 
@@ -736,6 +746,7 @@ body{margin:0}
       <div class="hstat"><span>Crediti</span><b id="h-cr">0</b></div>
       <div class="hstat"><span>Rosa</span><b id="h-ros">0</b></div>
       <div class="hbox" id="h-win" hidden></div>
+      <button type="button" class="fbbtn" id="fbbtn" title="Qualcosa non va? Mandaci una segnalazione" aria-label="Segnala un problema">Segnala<span class="fbl"> un problema</span></button>
       <div class="hmode" id="hmode" role="group" aria-label="Modalità" hidden><button type="button" data-mode="base">Base</button><button type="button" data-mode="pro">Pro</button></div>
     </div>
   </div>
@@ -1134,6 +1145,22 @@ body{margin:0}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- Segnala un problema (9/12): un messaggio con i dati tecnici, da mandare via WhatsApp o email -->
+<div class="fbov" id="fbov" hidden>
+  <div class="fbbox" role="dialog" aria-modal="true" aria-labelledby="fbh">
+    <h3 id="fbh">Cosa non va?</h3>
+    <p class="small muted">Scrivi cosa stavi facendo e cosa ti aspettavi. È una versione di prova: ogni segnalazione ci aiuta.</p>
+    <textarea id="fbtxt" rows="5" placeholder="Es. ho chiamato Varela e mi diceva Rosa piena, ma ho 28 giocatori e la lega non ha limite"></textarea>
+    <label class="fbchk"><input type="checkbox" id="fbtech" checked> Allega i dati tecnici (modalità, giocatore sullo schermo, consiglio, schermo e browser: niente nomi delle squadre)</label>
+    <div class="fbact">
+      <button type="button" class="primary" id="fbwa" hidden>Invia su WhatsApp</button>
+      <button type="button" id="fbmail" hidden>Invia per email</button>
+      <button type="button" id="fbcopy">Copia il testo</button>
+      <button type="button" class="ghost" id="fbclose">Chiudi</button>
+    </div>
+    <p class="small muted" id="fbnote" hidden></p>
+  </div>
+</div>
 <script>
 /* Dati di esempio: [nome, squadra, ruolo Classic, ruoli Mantra, valore su 500 cr, fantamedia, titolarità %, rigorista] */
 const RAW = [
@@ -3024,6 +3051,27 @@ setTab(state.tab||'home');
   for(const f of ['quotazioni.xlsx','dati/quotazioni.xlsx']){try{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)continue;
     const wb=XLSX.read(await r.arrayBuffer(),{type:'array'}),lst=parseFcListone(wb.SheetNames.map(n=>({sheet:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''})})));
     if(lst.length){const P={};lst.forEach(x=>P[x.fid]=x);FC_LISTONE={players:P,free:null,at:'L'+lst.length};resetCaches();setTab(state.tab||'home');return}}catch(e){}}})();
+
+/* ---------- Segnala un problema (9/12) ----------
+   FEEDBACK_WA: numero WhatsApp con prefisso, solo cifre (es. 393331234567). FEEDBACK_EMAIL: indirizzo che riceve le segnalazioni.
+   Se sono vuoti resta solo "Copia il testo". Niente IP né dati personali: solo quello che l'utente scrive e i dati tecnici, se li lascia spuntati. */
+const FEEDBACK_WA='',FEEDBACK_EMAIL='',APP_VERSION='2026-12-09';
+function fbReport(){const ta=document.getElementById('fbtxt');if(ta.dataset.full)return ta.value;const t=ta.value.trim(),L=[t||'(nessun testo)'];
+  if(document.getElementById('fbtech').checked){const c=state.config,p=state.current&&getP(state.current);
+    L.push('','— dati tecnici —',`versione ${APP_VERSION} · ${c.fase==='riparazione'?'riparazione':'agosto'} · ${c.modalita} · ${PRO()?'Pro':'Base'} · pagina ${state.tab}`);
+    try{L.push(`crediti ${credits(0)} · rosa ${roster(0).length} · squadre ${teams().length} · vendite registrate ${state.sales.length}`+(isRip()?` · limite rosa ${ripLimit()===Infinity?'nessuno':ripLimit()} · svincolati anno ${c.svincAnno||'no'}`:''))}catch(e){}
+    if(p){try{const ev=evaluate(p),sv=saleOf(p.id);L.push(`giocatore: ${p.name} (${p.role}, ${p.team})${sv?(sv.pre?' · già in una rosa':' · venduto'):''} · consiglio ${ev.verdict} fino a ${ev.max} · atteso ${ev.fair}`,...(ev.reasons||[]).slice(0,3).map(x=>'  - '+String(x).replace(/<[^>]+>/g,'')))}catch(e){L.push('giocatore: '+p.name+' (errore nel calcolo: '+e.message+')')}}
+    L.push(`schermo ${innerWidth}×${innerHeight} · ${navigator.userAgent}`)}
+  return L.join('\n')}
+function fbNote(m){const n=document.getElementById('fbnote');n.textContent=m;n.hidden=!m}
+document.getElementById('fbbtn').addEventListener('click',()=>{const o=document.getElementById('fbov');o.hidden=false;document.getElementById('fbwa').hidden=!FEEDBACK_WA;document.getElementById('fbmail').hidden=!FEEDBACK_EMAIL;fbNote('');document.getElementById('fbtxt').focus()});
+document.getElementById('fbtxt').addEventListener('input',e=>{delete e.target.dataset.full});
+document.getElementById('fbclose').addEventListener('click',()=>{document.getElementById('fbov').hidden=true});
+document.getElementById('fbov').addEventListener('click',e=>{if(e.target.id==='fbov')e.target.hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('fbov').hidden=true});
+document.getElementById('fbwa').addEventListener('click',()=>{window.open('https://wa.me/'+FEEDBACK_WA+'?text='+encodeURIComponent('fanta AstafacIle · segnalazione\n\n'+fbReport()),'_blank');fbNote('Si apre WhatsApp con il messaggio già scritto: premi invia.')});
+document.getElementById('fbmail').addEventListener('click',()=>{location.href='mailto:'+FEEDBACK_EMAIL+'?subject='+encodeURIComponent('fanta AstafacIle · segnalazione')+'&body='+encodeURIComponent(fbReport());fbNote('Si apre la tua app di posta con il messaggio già scritto: premi invia.')});
+document.getElementById('fbcopy').addEventListener('click',async()=>{const t=fbReport();try{await navigator.clipboard.writeText(t);fbNote('Copiato: incollalo dove vuoi e mandacelo.')}catch(e){const a=document.getElementById('fbtxt');a.value=t;a.dataset.full='1';a.select();fbNote('Testo selezionato qui sopra: copialo con Ctrl+C (o tieni premuto sul telefono).')}});
 </script>
 </body>
 </html>
